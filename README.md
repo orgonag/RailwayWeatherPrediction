@@ -2,7 +2,7 @@
 
 A map-first railway weather workspace for **Hardisty → Wilkie → Sutherland → Wynyard → Bredenbury** and connected branches.
 
-**[Open the live railway map](https://orgonag.github.io/RailwayWeatherPrediction/)** on a phone or desktop. Tap the railway to see the nearest named station, the forecast for the sampled track and nearby water readings. Select Birch Creek near Elfros for the local report pilot.
+**[Open the live railway map](https://orgonag.github.io/RailwayWeatherPrediction/)** on a phone or desktop. Tap the railway to see the nearest named station, the forecast for the sampled track and nearby water readings. To open the gauge and reports in one tap, bookmark the [Birch Creek pilot near Elfros](https://orgonag.github.io/RailwayWeatherPrediction/#birch-reports).
 
 **Source:** https://github.com/orgonag/RailwayWeatherPrediction
 

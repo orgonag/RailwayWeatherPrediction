@@ -16,7 +16,6 @@ import { summarizeWeather } from './lib/weather';
 import { refreshForecast } from './lib/feeds';
 import TrackMap from './components/TrackMap';
 import { TERRAIN_LEGEND, TERRAIN_WMS, FLOW_WMS } from './map/terrain';
-import LocalReports from './components/LocalReports';
 import type {CommunityForecast} from './components/OfficialForecast';
 import FeedHealth from './components/FeedHealth';
 import {useOfficialWarnings} from './components/OfficialWarnings';
@@ -29,6 +28,8 @@ import AIBrief from './components/AIBrief';
 
 const base=import.meta.env.BASE_URL;
 const repository='https://github.com/orgonag/RailwayWeatherPrediction';
+const pilotHash='#birch-reports';
+const pilotSelection={kind:'gauge',id:'05MA011'} as const;
 type Tool='linear'|'ai'|'scenario'|'reports'|'about'|null;
 type Drawer='layers'|'alerts'|null;
 async function readData<T,>(file:string,signal?:AbortSignal):Promise<T>{
@@ -44,7 +45,16 @@ export default function App(){
  const [temperatureView,setTemperatureView]=useState<'observed'|'forecast'>('observed');
  const [frame,setFrame]=useState<WeatherFrameState|null>(null),[radarIndex,setRadarIndex]=useState<number|null>(null),[rangeHours,setRangeHours]=useState(24);
  const [now,setNow]=useState(()=>new Date()),[offset,setOffset]=useState(0),[playing,setPlaying]=useState(false),[subdivision,setSubdivision]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(max-width:700px)').matches?'Wynyard':'');
- const [selection,setSelection]=useState<Selection>(null),[mode,setMode]=useState<WeatherMode|'radar'>('temperature'),[precipitationMode,setPrecipitationMode]=useState<PrecipitationMode>('type');
+ const [mapSelection,setMapSelection]=useState<Selection>(null),[mode,setMode]=useState<WeatherMode|'radar'>('temperature'),[precipitationMode,setPrecipitationMode]=useState<PrecipitationMode>('type');
+ const [pilotOpen,setPilotOpen]=useState(()=>window.location.hash===pilotHash);
+ const selection=pilotOpen?pilotSelection:mapSelection;
+ const setSelection=useCallback((next:Selection)=>{
+   if(window.location.hash===pilotHash){
+     window.history.pushState(null,'',window.location.pathname+window.location.search);
+     setPilotOpen(false);
+   }
+   setMapSelection(next);
+ },[]);
  const [visible,setVisible]=useState<LayerVisibility>({gauges:true,basins:false,snowpack:false,assets:false,mileposts:false,crossings:false,stations:false,culverts:false,majorBasins:false,observations:true,terrain:false,flow:false}),[opacity,setOpacity]=useState(.55),[fit,setFit]=useState(0);
  const [drawer,setDrawer]=useState<Drawer>(null),[tool,setTool]=useState<Tool>(null),[more,setMore]=useState(false),[search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[loadError,setLoadError]=useState('');
@@ -60,6 +70,19 @@ export default function App(){
      .then(s=>{if(!controller.signal.aborted&&Array.isArray(s.forecasts))setFederalForecasts(s.forecasts);}).catch(()=>{});
    return()=>controller.abort();
  },[hasSelection,federalForecasts]);
+ useEffect(()=>{
+   function syncPilot(){
+     const open=window.location.hash===pilotHash;
+     setPilotOpen(open);
+     if(open){
+       setDrawer(null);setTool(null);setMore(false);setSearchOpen(false);
+       setVisible(v=>({...v,gauges:true}));
+     }
+   }
+   window.addEventListener('hashchange',syncPilot);
+   window.addEventListener('popstate',syncPilot);
+   return()=>{window.removeEventListener('hashchange',syncPilot);window.removeEventListener('popstate',syncPilot);};
+ },[]);
  const attemptedRoute=useRef('');
  const officialWarnings=useOfficialWarnings();
  const onScenario=useCallback((input:ScenarioInput,result:ScenarioResult|null)=>setScenario({input,result}),[]);
@@ -248,7 +271,7 @@ export default function App(){
     <button className='tool-button' onClick={openOutlook}><Thermometer size={18}/><span>Outlook</span></button>
     <button className={drawer==='layers'?'tool-button active':'tool-button'} onClick={()=>{setDrawer(drawer==='layers'?null:'layers');setMore(false);}} aria-expanded={drawer==='layers'}><Layers size={18}/><span>Layers</span></button>
     <button className={drawer==='alerts'?'tool-button active':'tool-button'} onClick={()=>{setDrawer(drawer==='alerts'?null:'alerts');setMore(false);}} aria-expanded={drawer==='alerts'}><Bell size={18}/><span>Alerts</span>{currentChecks.alerts.length>0&&<b>{currentChecks.alerts.length}</b>}</button>
-    <div className='more-menu-wrap'><button className='tool-button icon-only' aria-label='More tools' aria-expanded={more} onClick={()=>setMore(!more)}><MoreHorizontal size={21}/></button>{more&&<nav className='more-menu' aria-label='More tools'><button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button><button onClick={()=>{setTool('reports');setMore(false);}}>Field reports</button><button onClick={()=>{setTool('ai');setMore(false);}}>AI briefing</button><button onClick={()=>{setTool('scenario');setMore(false);}}>Water scenario</button><button onClick={()=>{setTool('about');setMore(false);}}>Sources & feed status</button><a href={repository} target='_blank' rel='noreferrer'>GitHub <ExternalLink size={14}/></a></nav>}</div>
+    <div className='more-menu-wrap'><button className='tool-button icon-only' aria-label='More tools' aria-expanded={more} onClick={()=>setMore(!more)}><MoreHorizontal size={21}/></button>{more&&<nav className='more-menu' aria-label='More tools'><button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button><a href={pilotHash} onClick={()=>setMore(false)}>Birch Creek local reports</a><button onClick={()=>{setTool('reports');setMore(false);}}>Field reports</button><button onClick={()=>{setTool('ai');setMore(false);}}>AI briefing</button><button onClick={()=>{setTool('scenario');setMore(false);}}>Water scenario</button><button onClick={()=>{setTool('about');setMore(false);}}>Sources & feed status</button><a href={repository} target='_blank' rel='noreferrer'>GitHub <ExternalLink size={14}/></a></nav>}</div>
    </div>
   </header>
   <main className='map-workspace-main'>
@@ -261,7 +284,7 @@ export default function App(){
    {visible.observations&&<div className='temperature-map-label'>{forecastTemperatures?'Forecast temperatures':'Observed temperatures'}{outlookLoading&&forecastTemperatures?' · updating…':''}</div>}
    <div className='map-quick-actions'><button aria-label='Fit railway network' title='Fit railway network' onClick={()=>{setSubdivision('');setFit(v=>v+1);}}><Maximize2 size={18}/></button><button aria-label='Refresh weather' title='Refresh weather' disabled={busy} onClick={()=>void refresh()}><RefreshCw size={18} className={busy?'spin':''}/></button></div>
    {!selection&&!drawer&&!searchOpen&&<div className='map-instruction'><MapPin size={17}/><span>Tap the railway, a thermometer or a gauge.</span></div>}
-   {selection&&network&&<aside className='selection-panel' aria-label='Selected location dashboard'><SelectionDashboard key={selection.kind+':'+selection.id} selection={selection} federalForecasts={federalForecasts??[]} warnings={officialWarnings.snapshot} warningFailed={officialWarnings.failed} pilotBasins={basins} network={network} weather={weather} basins={mapBasins} majorBasins={majorBasins} observations={observations} temperatureForecasts={temperatureForecasts} onObservation={chooseObservation} onForecastTime={chooseOutlookTime} outlookLoading={outlookLoading} forecastView={forecastTemperatures} rangeHours={periodMode?rangeHours:undefined} gauges={gauges?.gauges??[]} hydrology={hydrology} snowpack={snowpack} selectedAt={forecastAt} now={now} alerts={currentChecks.alerts.filter(a=>selection.kind==='track'&&a.sampleId===selection.id)} activeRuleCount={activeRules} incompleteRuleCount={selectedChecks.unavailable} onClose={()=>setSelection(null)} onGauge={chooseGauge} onBasin={chooseBasin} onSample={chooseSample} onAlerts={()=>setDrawer('alerts')}/></aside>}
+   {selection&&network&&<aside className='selection-panel' aria-label='Selected location dashboard'><SelectionDashboard key={selection.kind+':'+selection.id+(pilotOpen?pilotHash:'')} selection={selection} reportsFirst={pilotOpen} federalForecasts={federalForecasts??[]} warnings={officialWarnings.snapshot} warningFailed={officialWarnings.failed} pilotBasins={basins} network={network} weather={weather} basins={mapBasins} majorBasins={majorBasins} observations={observations} temperatureForecasts={temperatureForecasts} onObservation={chooseObservation} onForecastTime={chooseOutlookTime} outlookLoading={outlookLoading} forecastView={forecastTemperatures} rangeHours={periodMode?rangeHours:undefined} gauges={gauges?.gauges??[]} hydrology={hydrology} snowpack={snowpack} selectedAt={forecastAt} now={now} alerts={currentChecks.alerts.filter(a=>selection.kind==='track'&&a.sampleId===selection.id)} activeRuleCount={activeRules} incompleteRuleCount={selectedChecks.unavailable} onClose={()=>setSelection(null)} onGauge={chooseGauge} onBasin={chooseBasin} onSample={chooseSample} onAlerts={()=>setDrawer('alerts')}/></aside>}
    {drawer&&<aside className='map-drawer' aria-label={drawer==='layers'?'Map layers':'Weather alerts'}><div className='drawer-heading'><h2>{drawer==='layers'?'Map layers':'Alerts'}</h2><button aria-label='Close panel' onClick={()=>setDrawer(null)}><X size={20}/></button></div>
     {drawer==='layers'?<div className='layer-panel-content'><p className='muted'>Choose what the map shows.</p>
      {([{key:'gauges',title:'Stream gauges',description:'Water readings and history',icon:'gauge'},{key:'basins',title:'Gauge catchments',description:'Area draining toward a particular stream gauge',icon:'basin'},{key:'snowpack',title:'Basin snowpack',description:'Water stored in the snow · mm',icon:'snow'},{key:'majorBasins',title:'Regional drainage divisions',description:'Broad regions containing many streams and catchments',icon:'basin'},{key:'terrain',title:'Terrain elevation',description:'Elevation colours and shaded relief · NRCan',icon:'basin'},{key:'flow',title:'Mapped stream direction',description:'Published stream arrows · zoom in to level 12+',icon:'basin'},{key:'observations',title:'Station temperatures',description:forecastTemperatures?'Forecast at weather stations':'Measured temperatures',icon:'gauge'},{key:'mileposts',title:'Mile references',description:'Calculated whole miles · labels at zoom 9+',icon:'asset'},{key:'crossings',title:'Rail crossings',description:'Public, private and unknown access',icon:'asset'},{key:'assets',title:'Bridges',description:'Public historical records',icon:'asset'},{key:'culverts',title:'Culverts',description:'Sparse public inventory',icon:'asset'},{key:'stations',title:'Rail stations',description:'Sparse public inventory',icon:'asset'}] as const).map(item=><label className='layer-toggle' key={item.key}><span className={'layer-symbol '+item.icon}/><span><strong>{item.title}</strong><small>{item.description}</small></span><input type='checkbox' checked={Boolean(visible[item.key])} onChange={e=>setVisible(previous=>({...previous,[item.key]:e.target.checked}))}/></label>)}
@@ -288,7 +311,7 @@ export default function App(){
    {tool==='linear'&&network&&<LinearWeather network={network} subdivision={subdivision||'Wynyard'} weather={weather} now={anchor} selectedAt={forecastAt} periodStart={periodMode?selectedAt:undefined} periodHours={periodMode?rangeHours:undefined} selected={selectedSample?.id??''} onSelect={chooseSample}/>}
    {tool==='ai'&&<AIBrief context={context}/>}
    {tool==='scenario'&&<Analysis summary={selectedSummary} gauges={gauges} initialInput={scenario?.input} onScenario={onScenario}/>}
-   {tool==='reports'&&<><LocalReports/><Observations observations={reports} onChange={setReports}/></>}
+   {tool==='reports'&&<Observations observations={reports} onChange={setReports}/>}
    {tool==='about'&&<div className='about-content'><h2>Weather, along the railway.</h2><p>RWP brings together the north line, its connected branches, weather, stream gauges and watershed information.</p><p>Forecasts and custom alerts support awareness and inspection planning. They do not establish safe track conditions or replace railway instructions.</p><h3>Coverage</h3><p>{network?.subdivisions.map(s=>s.name).join(' · ')}</p><FeedHealth now={now}/><a href={base+'data/pilot-scorecard.json'} target='_blank' rel='noreferrer'>Birch and Armley pilot scorecard (JSON)</a><a href='https://api.weather.gc.ca/collections/weather-alerts' target='_blank' rel='noreferrer'>Environment Canada weather alerts source</a><h3>Public historical data</h3><p>Select a gauge, then Browse history and choose a period-ending date. Select an observed temperature station to choose an exact archive date. Temperature archives contain daily mean, minimum and maximum; they do not recreate an exact-hour weather map. Missing dates remain unavailable.</p><a href={base+'data/water-coverage.json'} target='_blank' rel='noreferrer'>Gauge archive coverage and downloads</a><a href={base+'data/temperature-observations.json'} target='_blank' rel='noreferrer'>Temperature station directory and archive paths</a><h3>Read the sources</h3>{['DATA-SOURCES','METHODS','MAP-LAYER-DATA','GAUGE-HISTORY','RESEARCH','AI','MODEL-EXTENSIONS','RAILWAY-ASSETS','OBSERVED-TEMPERATURES','WATER-COVERAGE'].map(name=><a key={name} href={base+'docs/'+name+'.md'} target='_blank' rel='noreferrer'>{name.replaceAll('-',' ').toLowerCase()} <ExternalLink size={14}/></a>)}<p>{network?.metadata.attribution} Historical geometry and calculated mileposts require confirmation.</p><a href={repository} target='_blank' rel='noreferrer'>Project on GitHub <ExternalLink size={14}/></a></div>}
   </div></section></div>}
  </div>;

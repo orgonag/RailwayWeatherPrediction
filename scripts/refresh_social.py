@@ -3,6 +3,8 @@
 import hashlib
 import json
 import re
+import socket
+import ssl
 import sys
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -111,18 +113,105 @@ def bsky_items(get, cutoff, community=False):
     return items
 
 
-def notice_items(get):
-    root = ET.fromstring(get("https://wsask.ca/feed/"))
+def notice_url(url):
+    return isinstance(url, str) and urlsplit(url).scheme == "https" and urlsplit(url).netloc in ("wsask.ca", "www.wsask.ca")
+
+
+def plain_text(html):
+    return unescape(re.sub(r"<[^>]*>", " ", html))
+
+
+def notice_bytes(get, url):
+    body = get(url)
+    preview = body[:32000].lower().lstrip()
+    if preview.startswith((b"<!doctype html", b"<html")) and any(
+        tag in preview for tag in (b"access denied", b"captcha", b"challenge-platform", b"checking your browser", b"just a moment")
+    ):
+        raise PublisherRestriction("Publisher returned an access challenge")
+    return body
+
+
+def rss_notices(get):
+    root = ET.fromstring(notice_bytes(get, "https://wsask.ca/feed/"))
     if root.find("channel") is None or root.findtext("channel/title") != "Water Security Agency":
         raise ValueError("Unexpected notices feed")
     items = []
     for item in root.findall("channel/item"):
         url = item.findtext("link") or ""
-        if urlsplit(url).scheme != "https" or urlsplit(url).netloc not in ("wsask.ca", "www.wsask.ca"):
-            continue
+        if not notice_url(url):
+            raise ValueError("Invalid notice link")
         when = parsedate_to_datetime(item.findtext("pubDate", ""))
-        description = unescape(re.sub(r"<[^>]*>", " ", item.findtext("description", "")))
+        description = plain_text(item.findtext("description", ""))
         items.append((url, iso(when) if when.tzinfo else None, item.findtext("title", "") + ". " + description, url))
+    return items
+
+
+def json_notices(get):
+    # WordPress date_gmt is UTC even when the serialized time has no offset.
+    posts = json.loads(notice_bytes(get, "https://wsask.ca/wp-json/wp/v2/posts?per_page=10&_fields=link,date_gmt,title,excerpt"))
+    if not isinstance(posts, list):
+        raise ValueError("Invalid notices response")
+    items = []
+    for post in posts:
+        url = post["link"]
+        date = datetime.fromisoformat(post["date_gmt"])
+        if not notice_url(url):
+            raise ValueError("Invalid notice link")
+        date = date if date.tzinfo else date.replace(tzinfo=UTC)
+        text = plain_text(post["title"]["rendered"]) + ". " + plain_text(post["excerpt"]["rendered"])
+        items.append((url, iso(date), text, url))
+    return items
+
+
+FEED_ERRORS = (HTTPError, URLError, TimeoutError, OSError, ValueError, ET.ParseError, KeyError, TypeError)
+
+
+class NoticeUnavailable(ValueError):
+    """Contains safe failure categories only, never response text."""
+
+
+class PublisherRestriction(NoticeUnavailable):
+    """Publisher explicitly denied or challenged anonymous access."""
+
+
+def failure_reason(error):
+    if isinstance(error, NoticeUnavailable):
+        return str(error)
+    if isinstance(error, HTTPError):
+        return f"HTTP {error.code}"
+    cause = error.reason if isinstance(error, URLError) else error
+    if isinstance(cause, ssl.SSLCertVerificationError):
+        return "Certificate verification failed"
+    if isinstance(cause, ssl.SSLError):
+        return "TLS connection failed"
+    if isinstance(cause, socket.gaierror):
+        return "DNS lookup failed"
+    if isinstance(cause, TimeoutError):
+        return "Request timed out"
+    if isinstance(cause, OSError):
+        return "Network connection failed"
+    if isinstance(error, ET.ParseError):
+        return "Invalid XML response"
+    if isinstance(error, json.JSONDecodeError):
+        return "Invalid JSON response"
+    return "Unexpected feed structure or value"
+
+
+def notice_items(get):
+    try:
+        return json_notices(get)
+    except PublisherRestriction:
+        raise
+    except FEED_ERRORS as error:
+        json_failure = failure_reason(error)
+        cause = error.reason if isinstance(error, URLError) else error
+        if (isinstance(error, HTTPError) and error.code in (401, 403, 429, 451)) or isinstance(cause, ssl.SSLError):
+            raise NoticeUnavailable("Publisher JSON: " + json_failure) from error
+    try:
+        items = rss_notices(get)
+    except FEED_ERRORS as error:
+        raise NoticeUnavailable(f"Publisher JSON: {json_failure}; RSS: {failure_reason(error)}") from error
+    print(f"public-notices: publisher RSS succeeded after JSON request failed ({json_failure})")
     return items
 
 
@@ -203,8 +292,8 @@ def collect(previous, now, fetchers):
                     "publishedAt": iso(stamp), "firstSeenAt": first_seen or checked,
                     "location": match[0], "hazard": match[1]})
             status.update(status="ok", lastSuccessAt=checked, candidatesChecked=len(items))
-        except (HTTPError, URLError, TimeoutError, OSError, ValueError, ET.ParseError, KeyError, TypeError) as error:
-            status["failure"] = ("HTTP " + str(error.code)) if isinstance(error, HTTPError) else "Feed unavailable or invalid"
+        except FEED_ERRORS as error:
+            status["failure"] = failure_reason(error)
             matches = {url: record for (sid, url), record in prior_mentions.items()
                        if sid == source_id and (instant(record[1].get("publishedAt")) or datetime.min.replace(tzinfo=UTC)) >= cutoff}
         for group_id, mention in matches.values():
@@ -235,7 +324,7 @@ def main():
         target.write("\n")
     Path(target.name).replace(OUTPUT)
     for source in result["sources"]:
-        print(source["id"], source["status"], source["candidatesChecked"])
+        print(source["id"], source["status"], source.get("failure") or source["candidatesChecked"])
     print("Birch-area mentions:", len(result["reports"]))
     return 0 if any(s["status"] == "ok" for s in result["sources"]) else 1
 

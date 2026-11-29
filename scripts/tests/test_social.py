@@ -1,8 +1,11 @@
 import sys
 import unittest
+import json
+import ssl
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import refresh_social as social
@@ -69,6 +72,39 @@ class CollectorTests(unittest.TestCase):
             for phrase in ("no flooding", "no signs of flooding", "isn’t flooded", "flooding ruled out"):
                 self.assertIsNone(social.match_item("Wishart " + phrase, "community-posts"))
             self.assertIsNone(social.match_item("Wishart is dry. Flooding at Another Place", "community-posts"))
+
+    def test_publisher_json_uses_utc_publication_and_minimal_metadata(self):
+        entry = {"link":"https://wsask.ca/example-notice/", "date_gmt":"2030-05-10T07:43:12",
+                 "title":{"rendered":"Example &amp; sample"}, "excerpt":{"rendered":"<p>High water at Example Creek, SK.</p>"}}
+        records = social.notice_items(lambda url: json.dumps([entry]).encode())
+        self.assertEqual(records[0][1], "2030-05-10T07:43:12Z")
+        self.assertIn("Example & sample", records[0][2])
+        self.assertEqual(records[0][0], records[0][3])
+
+    def test_publisher_rss_fallback_and_safe_error_reporting(self):
+        rss = b'''<rss><channel><title>Water Security Agency</title><item><link>https://wsask.ca/example/</link>
+        <title>Example</title><description>Water over road</description>
+        <pubDate>Fri, 10 May 2030 12:00:00 +0000</pubDate></item></channel></rss>'''
+        records = social.notice_items(lambda url: b"bad json" if "wp-json" in url else rss)
+        self.assertEqual(records[0][:2], ("https://wsask.ca/example/", "2030-05-10T12:00:00Z"))
+        with self.assertRaisesRegex(social.NoticeUnavailable, "Invalid JSON response; RSS: Invalid XML response"):
+            social.notice_items(lambda url: b"untrusted private-looking feed text")
+
+    def test_access_denials_and_tls_failure_stop_without_second_request(self):
+        for error in [HTTPError("https://example.test",403,"forbidden",None,None),
+                      HTTPError("https://example.test",429,"limited",None,None),
+                      URLError(ssl.SSLCertVerificationError())]:
+            calls = []
+            def fail(url):
+                calls.append(url)
+                raise error
+            with self.assertRaises(social.NoticeUnavailable):
+                social.notice_items(fail)
+            self.assertEqual(len(calls), 1)
+            if isinstance(error, HTTPError):
+                error.close()
+        with self.assertRaisesRegex(social.PublisherRestriction, "access challenge"):
+            social.notice_items(lambda url: b"<!doctype html><html>Checking your browser...</html>")
 
     def test_unchanged_retains_first_seen_but_changed_claim_gets_new_time(self):
         then = NOW + timedelta(hours=3)

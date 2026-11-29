@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
-from refresh_water_coverage import archive_manifest, distance_km, merge_unit_archive, parse_wsa_hydrograph, point_in_geometry, rail_segments, select_catalogue
+from refresh_water_coverage import archive_manifest, distance_km, merge_unit_archive, parse_wsa_hydrograph, point_in_geometry, rail_segments, select_catalogue, wsa_chart_url
 
 
 class WaterCoverageTests(unittest.TestCase):
@@ -47,6 +47,21 @@ class WaterCoverageTests(unittest.TestCase):
         self.assertIsNone(rows[0]['levelM'])
         self.assertIn('Provisional',rows[0]['dischargeQualifier'])
         self.assertEqual(provenance[0]['sourceScale'],'hourly')
+
+    def test_watershed_url_and_public_chart_variations(self):
+        url = 'https://www.wsask.ca/hydrographs/EXAMPLE-hrly.html'
+        self.assertEqual(wsa_chart_url(url, 'EXAMPLE'), 'https://wsask.ca/hydrographs/EXAMPLE-hrly.html')
+        self.assertEqual(wsa_chart_url(url + '?version=2', 'EXAMPLE'), url + '?version=2')
+        source = self.hydrograph().replace('05KB003', 'EXAMPLE')
+        source = source.replace('<script type="application/json">', "<SCRIPT data-for='graph' TYPE = 'application/json'>")
+        rows, _ = parse_wsa_hydrograph(source, 'EXAMPLE', dt.datetime(2026,10,28,tzinfo=dt.timezone.utc))
+        self.assertEqual(rows[0]['dischargeM3s'], 0)
+
+    def test_no_data_document_and_access_check_stay_unavailable(self):
+        now = dt.datetime(2026,10,28,tzinfo=dt.timezone.utc)
+        for title, reason in [('Access Denied','access-check'),('Station information','no published HTML')]:
+            with self.subTest(title=title), self.assertRaisesRegex(ValueError, reason):
+                parse_wsa_hydrograph(f'<html><title>{title}</title></html>', 'EXAMPLE', now)
 
     def test_unknown_units_station_mismatch_and_unzoned_times_fail(self):
         now = dt.datetime(2026,10,28,tzinfo=dt.timezone.utc)
