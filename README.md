@@ -2,9 +2,7 @@
 
 A map-first railway weather workspace for **Hardisty → Wilkie → Sutherland → Wynyard → Bredenbury** and connected branches.
 
-**Live preview:** https://railway-weather-prediction.shokti.chatgpt.site
-
-**GitHub Pages destination (pending owner activation):** https://orgonag.github.io/RailwayWeatherPrediction/
+**[Open the live railway map](https://orgonag.github.io/RailwayWeatherPrediction/)** on a phone or desktop. Tap the railway to see the nearest named station, the forecast for the sampled track and nearby water readings. Select Birch Creek near Elfros for the local report pilot.
 
 **Source:** https://github.com/orgonag/RailwayWeatherPrediction
 
@@ -13,12 +11,13 @@ A map-first railway weather workspace for **Hardisty → Wilkie → Sutherland �
 - A full-screen map, slim top bar, desktop selection dashboard and expandable phone dashboard.
 - Independent railway chains across 15 subdivisions and actual thermometer readings at observing stations; no generated weather dots.
 - ECCC precipitation type/rate, wind gusts and recent radar maps; date-bounded precipitation forecasts in a separate table.
-- One hourly timeline through +72 hours. Selected-location weather and following-24h totals use the selected time.
+- A 72-hour weather timeline plus a seven-day station temperature outlook. Forecasts follow the displayed time, and observations retain the station's actual measurement time.
 - Independent stream-gauge, basin-boundary, snow-water and public-structure layers.
 - Gauge line graphs for recent observations and compatible historical daily comparisons; separate level/flow and 7-day/30-day/season controls.
 - Actual CaLDAS snow-water estimates clipped to the two established gauge basins, with source time, coverage and method.
 - Configurable browser-local rain, snowfall, gust and air-temperature threshold alerts at the selected time and across the next72 hours. No thresholds are enabled by default.
 - Search, along-the-line weather, local source-linked field reports, water scenarios and optional AI evidence assessments under More tools.
+- Location-matched official weather alerts, source health and automatically collected public reports for the Birch Creek pilot. Original-source links and the collector check time are visible. A quiet feed and an unavailable feed have distinct labels.
 
 This supports weather awareness and inspection planning. It is not a validated washout predictor or railway movement authority.
 
@@ -42,7 +41,7 @@ npm run dev
 npm test
 python -m unittest discover -s scripts/tests -v
 npm run data:validate
-npm run build
+npm run build:all
 ~~~
 
 Refresh bundled public data:
@@ -57,7 +56,7 @@ Browser weather metadata, selected-route weather, selected-gauge observations an
 
 ## Hosting and AI
 
-GitHub Pages is the intended repository-hosted site. The preview above was used because the connected GitHub integration cannot activate Pages (GitHub returns 403). In [Settings → Pages](https://github.com/orgonag/RailwayWeatherPrediction/settings/pages), choose **GitHub Actions** as the source. The workflow already builds with the correct repository URL prefix, checks Pages availability and publishes when enabled. No extra repository variable is required. Rerun **Build and publish GitHub Pages** after activation; later pushes and scheduled builds publish automatically. Scheduled GitHub builds do not republish the independent preview.
+GitHub Pages publishes from the [build and deploy workflow](.github/workflows/pages.yml). Scheduled runs restore previously published data, check sources independently, and verify the public release and its data files. Full historical refreshes run separately from frequent current-data checks. Use **Sources & feed status** on the map or [open the public feed record](https://orgonag.github.io/RailwayWeatherPrediction/data/feed-status.json) for the actual dates. The older [Sites preview](https://railway-weather-prediction.shokti.chatgpt.site) is a separate snapshot.
 
 Optional AI uses a server-side gateway; keys stay out of the public frontend and repository. The gateway is deployed, but no provider key or real model response is configured or verified. See [secure model setup](docs/AI.md). The map and all public-data tools work without a model key.
 
@@ -68,6 +67,7 @@ Optional AI uses a server-side gateway; keys stay out of the public frontend and
 - [Gauge records and comparison rules](docs/GAUGE-HISTORY.md)
 - [Threshold and scenario methods](docs/METHODS.md)
 - [Historical event research](docs/RESEARCH.md)
+- [Historical pilot scorecard](https://orgonag.github.io/RailwayWeatherPrediction/data/pilot-scorecard.json) and [rolling 30-day pilot reviews](https://github.com/orgonag/RailwayWeatherPrediction/actions/workflows/pilot-review.yml)
 - [Optional statistical model extension](docs/MODEL-EXTENSIONS.md)
 
 Code: MIT. Data retain their source licences. Contains information licensed under the Open Government Licence–Canada. Basemap ©OpenStreetMap contributors; point forecasts ©Open-Meteo. Open-Meteo free access is for non-commercial evaluation; commercial operation requires an appropriate access arrangement.

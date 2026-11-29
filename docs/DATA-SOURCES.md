@@ -68,10 +68,35 @@ These are gross gauge drainage areas, not delineated catchments at the railway o
 
 ## Community observations and basemap
 
-No authenticated social API or automatic scraper is connected. Added reports stay in browser storage until the user exports them or explicitly sends an AI package. Original links, event/publication timestamps and verification state remain separate. Do not copy bulk social posts/media or restricted-group content into the repository.
+The Birch Creek / Elfros pilot reads four public feeds with `python scripts/refresh_social.py`. Manual field reports remain in browser storage until their owner exports them or explicitly submits an AI package.
+
+| Source | Method | Coverage |
+| --- | --- | --- |
+| Regional Saskatchewan video | [YouTube channel Atom feed](https://www.youtube.com/feeds/videos.xml?channel_id=UCO0GCtNd8ZsjnFZqeg9IIyg), using the [documented channel feed](https://developers.google.com/youtube/data/guides/push_notifications) | Recent uploads from a Saskatchewan filming channel with [regional flood footage](https://www.youtube.com/watch?v=wVCroN-a14I). Recording date and eyewitness status require verification. |
+| Saskatchewan community posts | [Public Bluesky custom feed](https://bsky.app/profile/did:plc:nqsjbxqhf3nzz2ghroidxniu/feed/aaadhplnwmsy4) using the [feed API](https://docs.bsky.app/docs/api/app-bsky-feed-get-feed) | A regional feed that includes Saskatchewan hashtags and community posts. The collector skips labelled posts, labelled authors and reposts. Membership of this feed does not establish a person's location. |
+| WaterPortal | [Public Bluesky author feed](https://github.com/bluesky-social/bsky-docs/blob/main/docs/tutorials/viewing-feeds.mdx) for the [water-news account](https://bsky.app/profile/waterportal.bsky.social) | Canadian news relay. A post sharing a news item counts as a relay. |
+| Saskatchewan Water Security Agency | [Publisher RSS feed](https://wsask.ca/feed/) | Provincial public notices. Coverage depends on which locations the notices name. |
+
+Each scan looks for a listed landmark and a water-hazard phrase in the same clause, within 130 characters. It ignores common explicit negations. A Saskatchewan or Elfros reference is required, except when a Saskatchewan community feed or provincial notice names a locally screened hamlet such as Wishart. Ambiguous creek names still need a regional reference. Search places come from the [Birch research](RESEARCH.md#birch-creek--elfros-wynyard). A matching item is labelled as a mention. Independent confirmation is needed for event location, event time and drainage connection. There is no automated upstream label. Other towns, unnamed roads, private groups and unmonitored accounts are outside coverage.
+
+`public/data/local-reports.json` contains mentions published in the preceding seven days, original links, publication times, collector first-seen times and source health. The collector does not infer event time from publication time. It retains a previous first-seen time for an unchanged match. If an edit changes its identified place or hazard, the edited match starts at the new check. Items referencing the same canonical original share one report. Separate original posts can describe the same event, so the report count measures distinct sources of information, not incidents or independent witnesses.
+
+A successful scan replaces that source's visible items. Removals, edited-out matches and items rolling off a publisher's feed can all cause a report to disappear. A failing source keeps its last eligible matches and its prior success timestamp. The display stops showing publications older than seven days. Source feeds are bounded: the current YouTube feed, three Bluesky pages at most, and the current WSA RSS feed. Long collection gaps can miss posts between scans. Each check records the number of entries scanned. Only public links, place and hazard labels, and dates are retained. The collector does not republish post text, media or personal profiles.
 
 Basemap: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), served by `tile.openstreetmap.org`. Tiles are requested by the visitor's browser; no bulk download, prefetch or offline cache is performed. See the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); a larger production deployment should arrange a suitable tile service. The application does not redistribute a downloaded OSM database. The first CARTO test returned API-key-required watermark tiles and was replaced before release handoff.
 
 ## Map-first layer and history extensions
 
 See [MAP-LAYER-DATA.md](MAP-LAYER-DATA.md) for ECCC RDPS, radar and CaLDAS WMS/WCS products, pinned times, actual basin sampling and browser refresh. See [GAUGE-HISTORY.md](GAUGE-HISTORY.md) for dated ECCC/HYDAT archives and station continuity. Browser point acquisition requests five calendar days, including precipitation type, showers, probability and wind direction.
+
+## Official weather alerts
+
+The [ECCC Weather Alerts collection](https://api.weather.gc.ca/collections/weather-alerts) provides watch, warning, advisory and statement polygons. The release stores a complete paginated corridor query in `warnings.json`. A visible browser checks the same region every 15 minutes and on return to the tab when due. The selection panel uses the latest published, effective revision for each area and hazard code at the current clock time. Ended or expired alerts drop out, and polygon holes are excluded. Click an alert to open its original GeoMet bulletin. Cached results retain their actual check time. An unsuccessful, overdue or incomplete feed cannot establish an all-clear.
+
+## Government area forecasts
+
+The [ECCC City Page Weather collection](https://api.weather.gc.ca/collections/citypageweather-realtime) supplies the original named community forecast, its issue time and official day and night periods. The scheduled release saves English descriptions and links for available corridor communities in `official-forecasts.json`. The closest city within 100 km is labelled with its distance. This independently issued forecast stays visible when a rail-grid forecast is missing or older than six hours. A community forecast older than 18 hours is labelled dated. If the bundle is unavailable, the public ECCC location link remains accessible.
+
+## Nearby readings and rail taps
+
+A tap on the railway opens local context at the tapped location. Station temperature and water readings remain at their actual named stations. The panel uses straight-line proximity up to 75 km for a thermometer, 25 km for a gauge, and 40 km for a dated rail forecast sample. Rail taps use samples from the selected continuous chain. These are display search distances. They do not establish a flow path, an onsite measurement or a forecast at the crossing. Three consecutive 24-hour forecast windows start at the displayed forecast hour. Missing inputs remain unavailable.

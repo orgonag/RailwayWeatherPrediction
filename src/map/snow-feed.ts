@@ -1,6 +1,7 @@
 import type { FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
 import type { BasinSnow, BasinSnowSnapshot, WeatherLayerProduct } from './contracts';
 import { parseWmsTimes } from './layers';
+import { containsLocation } from './locations';
 
 const WCS='https://geo.weather.gc.ca/geomet';
 const SWE='CaLDAS-NSRPS_2.5km_SnowWaterEquiv';
@@ -61,26 +62,16 @@ export function readFloatGeoTiff(buffer:ArrayBuffer):FloatRaster {
   return {width,height,values,west,north,dx,dy,nodata};
 }
 
-function inRing(lon:number,lat:number,ring:Position[]):boolean {
-  let inside=false,previous=ring[ring.length-1];
-  for(const current of ring){
-    const [x1,y1]=previous,[x2,y2]=current;
-    if((y1>lat)!==(y2>lat) && lon<(x2-x1)*(lat-y1)/(y2-y1)+x1) inside=!inside;
-    previous=current;
-  }
-  return inside;
-}
 function polygons(geometry:BasinGeometry):Position[][][] {return geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;}
 
 /** Same center clipping and cos(latitude) weighting as the Python acquisition. */
 export function basinRasterMean(raster:FloatRaster,geometry:BasinGeometry):{mean:number|null;count:number;cells:number;coverage:number|null} {
   let weighted=0,validWeight=0,totalWeight=0,count=0,cells=0;
-  const rings=polygons(geometry);
   for(let row=0;row<raster.height;row++){
     const lat=raster.north-(row+.5)*raster.dy,weight=Math.cos(lat*Math.PI/180);
     for(let column=0;column<raster.width;column++){
       const lon=raster.west+(column+.5)*raster.dx;
-      if(!rings.some(polygon=>inRing(lon,lat,polygon[0]) && !polygon.slice(1).some(hole=>inRing(lon,lat,hole)))) continue;
+      if(!containsLocation(geometry,{lat,lon})) continue;
       cells++;totalWeight+=weight;
       const value=raster.values[row*raster.width+column];
       if(!Number.isFinite(value) || value<0 || value>=1e20 || value===raster.nodata) continue;

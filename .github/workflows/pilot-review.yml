@@ -1,0 +1,29 @@
+name: Review local report coverage
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 14 * * 1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare the last 30 days of public delivery checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/pilot_review.py --github "$GITHUB_REPOSITORY" > pilot-review.json
+      - name: Show pilot coverage
+        run: |
+          jq -r '"Verified public deployments: \(.deploymentsVerified). Distinct visible reports: \(.distinctVisibleReports)."' pilot-review.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pilot-review.json
+          retention-days: 90

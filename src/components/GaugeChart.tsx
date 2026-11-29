@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { GaugeHistory } from '../map/contracts';
+import { timeLabel } from '../lib/presentation';
 import { buildGaugeSeries, type GaugeMetric, type GaugePeriod, type GaugePoint } from '../map/hydrology';
 import './gauge-chart.css';
 
@@ -33,7 +34,7 @@ export default function GaugeChart({ gauge, now }: { gauge: GaugeHistory; now: D
   const reset = () => setIndex(null);
   return <section className="gauge-history" aria-label={`${gauge.name} history`}>
     <div className="gauge-history-controls">
-      <div role="group" aria-label="Gauge chart period">{([['7d', '7 days'], ['30d', '30 days'], ['season', 'Season']] as const).map(([value, label]) =>
+      <div role="group" aria-label="Gauge chart period">{([['7d', '7 days'], ['30d', '30 days'], ['season', 'Year to date']] as const).map(([value, label]) =>
         <button key={value} type="button" aria-pressed={period === value} onClick={() => { setPeriod(value); reset(); }}>{label}</button>)}</div>
       <div role="group" aria-label="Gauge chart metric">{(['level', 'flow'] as const).map(value =>
         <button key={value} type="button" aria-pressed={metric === value} onClick={() => { setMetric(value); reset(); }}>{value === 'level' ? 'Level' : 'Flow'}</button>)}</div>
@@ -62,14 +63,14 @@ export default function GaugeChart({ gauge, now }: { gauge: GaugeHistory; now: D
       {selectedTime && <line x1={x(selectedTime)} x2={x(selectedTime)} y1={top} y2={height - bottom} className="gauge-history-cursor"/>}
       {!all.length && <text x={(left + width - right) / 2} y={height / 2} textAnchor="middle">No chart values available</text>}
     </svg>
-    {!series.actual.points.some(p => p.value !== null) && <p className="gauge-history-note">No readings in this period. Missing values remain unavailable.</p>}
+    {!series.actual.points.some(p => p.value !== null) && <p className="gauge-history-note">No readings for this period.</p>}
     {inspected.length > 0 && <>
       <label className="gauge-history-scrub">Inspect readings<input type="range" aria-label="Inspect gauge readings" aria-describedby={detailId} min="0" max={Math.max(0, inspected.length - 1)} value={Math.min(index ?? inspected.length - 1, inspected.length - 1)} onChange={e => setIndex(Number(e.target.value))}/></label>
-      <div id={detailId} className="gauge-history-reading" aria-live="polite">{selected.map(({label, point}) => point ? <div key={label}><span>{label}</span><strong>{number(point.value)} {point.value !== null && series.unit}</strong><small>{point.sourceTimes.join(', ') || 'No source value'}{point.qualifiers.length > 0 ? ` · ${point.qualifiers.join(', ')}` : ''}</small></div> : null)}</div>
+      <div id={detailId} className="gauge-history-reading" aria-live="polite">{selected.map(({label, point}) => point ? <div key={label}><span>{label}</span><strong>{number(point.value)} {point.value !== null && series.unit}</strong><small>{point.sourceTimes.map(t=>/^\d{4}-\d\d-\d\d$/.test(t)?t:timeLabel(t)+' CST').join(', ') || 'No source value'}</small></div> : null)}</div>
     </>}
-    <ul className="gauge-history-legend">{lines.map((line, i) => <li key={line.label}><span style={{background: colors[i]}}/><div><strong>{line.label}</strong><small>{i === 0 ? `${line.points.filter(p => p.value !== null).length} ${line.kind === 'native' ? 'native readings' : 'daily means'}` : `${line.coverage.completeDays} of ${line.coverage.totalDays} ${i === 2 ? 'complete ' : ''}daily means${i === 2 ? ' (3 of 3 years required)' : ''}`}</small>{i > 0 && <small>Available source years: {line.coverage.availableYears.join(', ') || 'none'}</small>}</div></li>)}</ul>
-    <p className="gauge-history-note">{metric === 'level' ? `Station datum: ${series.datum ?? 'unavailable'}. Levels at different stations are not comparable.` : 'Flow in m³/s. Daily means are not instantaneous peaks.'} Season starts January 1. Daily archive dates use the station calendar; reading timestamps remain UTC.</p>
-    {gauge.historyAvailableThrough && <button type="button" className="gauge-history-archive" onClick={() => { setArchiveStation(archive ? null : gauge.station); reset(); }}>{archive ? 'Return to current period' : 'View latest archive'}</button>}
+    <ul className="gauge-history-legend">{lines.map((line, i) => <li key={line.label}><span style={{background: colors[i]}}/><div><strong>{line.label}</strong><small>{i === 0 ? `${line.points.filter(p => p.value !== null).length} ${line.kind === 'native' ? 'readings' : 'daily means'}` : `${line.coverage.completeDays} of ${line.coverage.totalDays} days`}</small></div></li>)}</ul>
+    <details className="gauge-history-sources"><summary>Sources & details</summary><p>{metric === 'level' ? `Station datum: ${series.datum ?? 'unavailable'}. Levels at different stations are not comparable.` : 'Flow in m³/s. Daily averages are not instantaneous peaks.'} The three-year comparison requires all three daily values. Year to date starts January 1. Reading times are CST; daily archives retain their station calendar date.</p>{lines.map(line=><p key={line.label}>{line.label}: {line.coverage.availableYears.join(', ')||'No comparison years'}</p>)}{selected.map(({label,point})=>point&&point.qualifiers.length>0?<p key={label}>{label}: {point.qualifiers.join(', ')}</p>:null)}</details>
+    {gauge.historyAvailableThrough && <button type="button" className="gauge-history-archive" onClick={() => { setArchiveStation(archive ? null : gauge.station); reset(); }}>{archive ? 'Recent readings' : 'Browse history'}</button>}
     {series.warnings.length > 0 && <details className="gauge-history-sources"><summary>Coverage and source notes ({series.warnings.length})</summary><ul>{series.warnings.map(note => <li key={note}>{note}</li>)}</ul></details>}
     <a className='gauge-history-source' href={import.meta.env.BASE_URL+'data/history/'+gauge.station+'.json'} target='_blank' rel='noreferrer'>Download available history (JSON)</a>
     <a className="gauge-history-source" href={gauge.sourceUrl} target="_blank" rel="noreferrer">{gauge.provider??'ECCC / Water Survey of Canada'} · {gauge.station}</a>

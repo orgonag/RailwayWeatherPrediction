@@ -28,3 +28,17 @@ Browser verification exercised Period start/end, a 12-hour sum, radar buffering 
 Sites and GitHub Pages are distinct publication targets. The existing scheduled Pages workflow refreshes its generated public dataset. A Sites build contains dated static archives; selected ECCC gauge/temperature records and map metadata can refresh in the browser. WSA static observations retain their original timestamp until republished. Old readings are not relabelled as current.
 
 Follow-up verification: generated sample markers absent at overview and close zoom; actual thermometers remain selectable. The display dataset matches 55 of 57 gauge IDs and preserves polygon holes. Local browser checks confirmed expanded outlines, the gauge-to-catchment link, NRCan elevation tiles and detailed stream arrows. Full checks: 104 JavaScript tests, 42 Python tests, data validation, and server-then-frontend builds.
+
+## Dashboard consistency review — October 28, 2026 CST
+
+| Item | Change |
+| --- | --- |
+| Coordinates and long callouts | Removed dashboard coordinates, raw asset-field dumps and coordinate entry; technical context is collapsed under Sources & details |
+| 3-day / 7-day temperatures | Added Outlook in the main toolbar, station selector, daily high/low and hourly trend for 35 existing observing-station locations |
+| Temperature during playback | Explicit Forecast temperatures now follow precipitation/wind image time, including while the next image buffers; measured readings remain labelled Observed |
+| Forecast navigation | Temperature playback extends to +168h; precipitation and wind retain their source horizon; Along the line starts at the displayed forecast hour |
+| Dates and units | CST for reading times and report input; calendar archive dates preserved; Year to date replaces Season; concise precipitation labels retain units and period |
+| Gauges and basins | Removed obsolete two-basin coverage text; catchments without SWE no longer lead with an empty snow dashboard |
+| Secondary tools | Shortened field reports, AI connection state, manual water scenario, alerts and layer explanations |
+
+Outlook forecasts remain separate from measured station readings and historical daily records. Temperature and precipitation use different source models, synchronized by valid time. No new deterministic-alert rules were added.

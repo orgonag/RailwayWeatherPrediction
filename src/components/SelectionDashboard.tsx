@@ -5,11 +5,21 @@ import type { BasinSnowSnapshot, GaugeHistory, HydrologySnapshot, Selection } fr
 import type { ThresholdAlert } from '../map/alerts';
 import { valueAt, conditionAt, compass, liquidRain, sumHours, forecastFresh } from '../map/weather';
 import { fmt } from '../lib/presentation';
+import {OfficialWarnings} from './OfficialWarnings';
+import type {WarningSnapshot} from '../map/warnings';
+import {containsLocation,type Location} from '../map/locations';
+import type {CommunityForecast} from './OfficialForecast';
+import NearbyConditions from './NearbyConditions';
+import LocalReports from './LocalReports';
+import TemperatureOutlook from './TemperatureOutlook';
+import type { TemperatureForecast } from '../map/temperature-outlook';
 import GaugeChart from './GaugeChart';
 import './selection-dashboard.css';
 
 interface Props {
+  federalForecasts?:CommunityForecast[];warnings?:WarningSnapshot|null;warningFailed?:boolean;pilotBasins?:FeatureCollection|null;
   selection:Selection;network:Network;weather:WeatherSnapshot|null;basins:FeatureCollection|null;
+  temperatureForecasts?:Record<string,TemperatureForecast>;onObservation?:(id:string)=>void;onForecastTime?:(date:Date)=>void;outlookLoading?:boolean;forecastView?:boolean;
   majorBasins?:FeatureCollection|null;observations?:TemperatureObservation[];rangeHours?:number;
   gauges:Gauge[];hydrology:HydrologySnapshot|null;snowpack:BasinSnowSnapshot|null;selectedAt:Date;now:Date;
   alerts:ThresholdAlert[];activeRuleCount:number;incompleteRuleCount?:number;onClose:()=>void;onGauge:(station:string)=>void;
@@ -21,7 +31,7 @@ const timestamp=(value:string|Date|null|undefined)=>{
   return Number.isFinite(date.getTime())?`${date.toLocaleString('en-CA',{timeZone:'America/Regina',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} CST`:'Unavailable';
 };
 const number=(value:number|null|undefined,unit:string,digits=1)=>value==null||!Number.isFinite(value)?'Unavailable':`${fmt(value,digits)} ${unit}`;
-const position=(sample:Sample)=>sample.mp===null?'Milepost uncalibrated':`Calculated MP ${fmt(sample.mp)}`;
+const position=(sample:Sample)=>sample.mp===null?'Mileage unavailable':`Calculated MP ${fmt(sample.mp)}`;
 const safeUrl=(value:string|undefined)=>value&&/^https?:\/\//i.test(value)?value:undefined;
 
 function TrackDetails({sample,props}:{sample:Sample;props:Props}){
@@ -38,7 +48,7 @@ function TrackDetails({sample,props}:{sample:Sample;props:Props}){
       <p>{conditionAt(point,at)}</p>
     </div>
     <dl className="selection-readings">
-      <div><dt>Preceding hour</dt><dd>{number(precipitation,'mm')}</dd></div>
+      <div><dt>Hourly precipitation</dt><dd>{number(precipitation,'mm')}</dd></div>
       <div><dt>Wind</dt><dd>{number(speed,'km/h')}{speed!==null&&direction!==null?` ${compass(direction)}`:''}</dd></div>
       <div><dt>Wind gusts</dt><dd>{number(gust,'km/h')}</dd></div>
       {depth!==null&&depth>0&&<div><dt>Modelled snow depth</dt><dd>{number(depth*100,'cm')}</dd></div>}
@@ -49,7 +59,7 @@ function TrackDetails({sample,props}:{sample:Sample;props:Props}){
       <dl className="selection-totals">
         <div><dt>Liquid rain</dt><dd><output aria-label={props.rangeHours?'Selected period liquid rain':'Next24h liquid rain'}>{number(rain,'mm')}</output></dd></div>
         <div><dt>Snowfall</dt><dd>{number(snow,'cm')}</dd></div>
-        <div><dt>Total water equivalent</dt><dd><output aria-label={props.rangeHours?'Selected period total water equivalent':'Next24h total water equivalent'}>{number(water,'mm')}</output></dd></div>
+        <div><dt>Precipitation · water equivalent</dt><dd><output aria-label={props.rangeHours?'Selected period total water equivalent':'Next24h total water equivalent'}>{number(water,'mm')}</output></dd></div>
       </dl>
     </section>
     <section className="selection-section selection-alerts" aria-label="Selected location threshold alerts">
@@ -62,13 +72,13 @@ function TrackDetails({sample,props}:{sample:Sample;props:Props}){
       {props.alerts.length>0&&Boolean(props.incompleteRuleCount)&&<p className='selection-context'>Some other threshold checks are unavailable.</p>}
       {props.activeRuleCount>0&&!fresh&&<p className="selection-context">Forecast checks are incomplete while weather is unavailable or out of date.</p>}
     </section>
-    <div className={`selection-source-line${point&&!fresh?' needs-refresh':''}`}>{point?`Retrieved ${timestamp(point.fetchedAt)}${fresh?'':' · needs refresh'}`:'Weather unavailable for this location'}</div>
-    <details className="selection-details"><summary>Details and sources</summary>
+    <div className={`selection-source-line${point&&!fresh?' needs-refresh':''}`}>{point?`Updated ${timestamp(point.fetchedAt)}${fresh?'':' · needs refresh'}`:'Weather unavailable for this location'}</div>
+    <details className="selection-details"><summary>Sources & details</summary>
       <p>Open-Meteo point forecast at this rail sample. Samples were selected approximately every 32 km along each continuous track chain, plus endpoints. It represents a model grid location, rather than a measurement beside the track or a basin average.</p>
       <p>Hourly precipitation covers the hour ending at the selected time. Period amounts sum the hourly intervals ending after the start and at or before the end; missing intervals remain unavailable. Liquid rain includes rain and showers. Total water equivalent includes rain and snow.</p>
       {depth!==null&&depth>0&&<p>Modelled snow depth is not snow water equivalent.</p>}
       <p>{position(sample)} is interpolated from public anchors where available; it is not surveyed or posted railway mileage. Historical rail geometry does not establish current operating limits.</p>
-      <p>Location {sample.lat.toFixed(4)}, {sample.lon.toFixed(4)}. Forecast retrieval: {timestamp(point?.fetchedAt)}. No model issue time is supplied by this point forecast.</p>
+      <p>Forecast updated: {timestamp(point?.fetchedAt)}. No model issue time is supplied by this point forecast.</p>
       <p>Thresholds are uncalibrated research settings, separate from official warnings.</p>
       <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo forecast source</a>
     </details>
@@ -101,35 +111,34 @@ function GaugeDetails({station,props}:{station:string;props:Props}){
       <div><dt>Water level</dt><dd>{number(level,'m',3)}</dd></div>
       <div><dt>Flow</dt><dd>{number(flow,'m³/s',2)}</dd></div>
     </dl>
-    {(qualifiers?.levelQualifier||qualifiers?.dischargeQualifier)&&<p className="selection-context">{qualifiers.levelQualifier?`Level qualifier: ${qualifiers.levelQualifier}. `:''}{qualifiers.dischargeQualifier?`Flow qualifier: ${qualifiers.dischargeQualifier}.`:''}</p>}
-    <p className="selection-context">Gauge readings stay at their observed times as the forecast hour changes.</p>
-    {props.basins?.features.some(f=>f.properties?.StationNum===station)?<button className='selection-gauge-link' onClick={()=>props.onBasin?.(station)}>View gauge catchment</button>:<p className='selection-context'>No matching catchment boundary is available in the bundled public source.</p>}
+    {(qualifiers?.levelQualifier||qualifiers?.dischargeQualifier)&&<details className="selection-details"><summary>Reading quality</summary><p>{qualifiers.levelQualifier?`Level qualifier: ${qualifiers.levelQualifier}. `:''}{qualifiers.dischargeQualifier?`Flow qualifier: ${qualifiers.dischargeQualifier}.`:''}</p></details>}
+    {props.basins?.features.some(f=>f.properties?.StationNum===station)?<button className='selection-gauge-link' onClick={()=>props.onBasin?.(station)}>View gauge catchment</button>:<p className='selection-context'>Catchment boundary unavailable.</p>}
     {history?<GaugeChart gauge={history} now={props.now}/>:<p className="selection-empty">Gauge history unavailable.</p>}
   </>;
 }
 function BasinDetails({station,props}:{station:string;props:Props}){
   const feature=props.basins?.features.find(basin=>String(basin.properties?.StationNum)===station);
   const regional=props.majorBasins?.features.find(basin=>String(basin.properties?.id)===station);
-  if(regional)return <><p className='selection-context'>Regional drainage division</p><p>This is a broad drainage region containing many rivers, gauges and smaller catchments. It is not a verified catchment for a railway crossing, and has no basin snow estimate attached.</p><p>{String(regional.properties?.source??'')}</p>{safeUrl(regional.properties?.sourceUrl)&&<a href={safeUrl(regional.properties?.sourceUrl)} target='_blank' rel='noreferrer'>Boundary source and licence</a>}</>;
+  if(regional)return <><p className='selection-context'>Regional drainage division</p><p>A broad region containing rivers and smaller catchments.</p><details className='selection-details'><summary>Sources & details</summary><p>{String(regional.properties?.source??'')}</p><p>Regional boundaries do not identify the drainage area of a railway crossing.</p></details>{safeUrl(regional.properties?.sourceUrl)&&<a href={safeUrl(regional.properties?.sourceUrl)} target='_blank' rel='noreferrer'>Boundary source and licence</a>}</>;
   const snow=props.snowpack?.basins.find(basin=>basin.station===station);
   const area=typeof feature?.properties?.Area_km2==='number'?feature.properties.Area_km2:null;
   const gauge=props.hydrology?.gauges.find(item=>item.station===station)??props.gauges.find(item=>item.station===station);
   const comparison=snow?.sweMm!=null&&snow?.seasonalMeanMm!=null&&snow.seasonalMeanMm>0?(snow.sweMm/snow.seasonalMeanMm-1)*100:null;
   return <>
-    <p className="selection-context selection-station">Gross gauge catchment · {station}</p>
-    <div className="selection-time"><span>Snow analysis</span><strong>{timestamp(snow?.time)}</strong></div>
+    <p className="selection-context selection-station">Upstream drainage area · {station}</p>
+    {snow&&<><div className="selection-time"><span>Snow analysis</span><strong>{timestamp(snow?.time)}</strong></div>
     <div className="selection-snow-lead"><span>Snow water equivalent</span><strong>{number(snow?.sweMm,'mm')}</strong></div>
-    <p className="selection-context">Water held in the modelled basin snowpack.</p>
+    <p className="selection-context">Water stored in snow.</p></>}
     <dl className="selection-readings">
       {snow?.snowDepthCm!=null&&<div><dt>Modelled snow depth</dt><dd>{number(snow.snowDepthCm,'cm')}</dd></div>}
-      <div><dt>Gross basin area</dt><dd>{number(area,'km²',0)}</dd></div>
+      {area!==null&&<div><dt>Catchment area</dt><dd>{number(area,'km²',0)}</dd></div>}
     </dl>
-    <section className="selection-section"><h3>Seasonal comparison</h3>
+    {comparison!==null&&<section className="selection-section"><h3>Seasonal comparison</h3>
       {comparison===null?<p>Seasonal comparison unavailable</p>:<p><strong>{fmt(Math.abs(comparison),0)}% {comparison>=0?'above':'below'} seasonal mean</strong><br/>{number(snow?.seasonalMeanMm,'mm')} mean SWE</p>}
-    </section>
+    </section>}
     {gauge&&<button type="button" className="selection-gauge-link" onClick={()=>props.onGauge(station)}>View gauge · {station}<span>{gauge.name}</span></button>}
-    <p className="selection-source-line">{snow?`Analysis ${timestamp(snow.time)}`:'Snow water equivalent unavailable'}</p>
-    <details className="selection-details"><summary>Details and sources</summary>
+    <p className="selection-source-line">{snow?`Analysis ${timestamp(snow.time)}`:'Snowpack estimate unavailable for this catchment.'}</p>
+    <details className="selection-details"><summary>Sources & details</summary>
       <p>{String(feature?.properties?.geometryMethod??'Original gross basin boundary.')}</p>
       <p>This mapped gross catchment is the potential drainage area upstream of gauge {station}. It can overlap the catchment of another gauge on the same river; the areas must not be added together. It does not establish the drainage area or a flow path to any railway crossing.</p>
       <p>{snow?.method??'Basin snow estimates are unavailable.'}</p>
@@ -145,7 +154,8 @@ function BasinDetails({station,props}:{station:string;props:Props}){
 function AssetDetails({id,props}:{id:string;props:Props}){
  const asset=props.network.assets.features.find(f=>f.properties.id===id);if(!asset)return <p>Asset unavailable.</p>;
  const p=asset.properties;
- return <><p className='selection-context'>{p.kind} · {p.subdivision}</p><dl className='selection-readings'><div><dt>Calculated mileage</dt><dd>{p.mp==null?'Unavailable':`MP ${fmt(p.mp)}${p.mpEnd!=null&&p.mpEnd!==p.mp?'–'+fmt(p.mpEnd):''}`}</dd></div>{p.postedMp!=null&&<div><dt>Source mileage ({p.postedMileageTier??'unverified'})</dt><dd>{p.postedMp}</dd></div>}</dl><p>{p.kind==='milepost'?'Calculated whole-mile reference along a calibrated chain. This does not confirm a physical milepost exists at this coordinate.':'Historical public asset record; current condition and inventory completeness are unknown.'}</p><details className='selection-details' open><summary>Source record</summary><p>{p.sourceLayer} · ID {p.id}</p>{Object.entries(p.sourceAttributes??{}).map(([key,value])=><p key={key}><strong>{key}: </strong>{String(value)}</p>)}{safeUrl(p.sourceUrl)&&<a href={safeUrl(p.sourceUrl)} target='_blank' rel='noreferrer'>Original asset source</a>}</details></>;
+ return <><p className='selection-context'>{p.kind} · {p.subdivision}</p><dl className='selection-readings'><div><dt>Calculated mileage</dt><dd>{p.mp==null?'Unavailable':`MP ${fmt(p.mp)}${p.mpEnd!=null&&p.mpEnd!==p.mp?'–'+fmt(p.mpEnd):''}`}</dd></div>{p.postedMp!=null&&<div><dt>Source mileage</dt><dd>{p.postedMp}</dd></div>}</dl><p>{p.kind==='milepost'?'Calculated mile reference.':'Historical asset record.'}</p><details className='selection-details'><summary>Sources & details</summary><p>{p.sourceLayer} · ID {p.id}</p><p>{p.kind==='milepost'?'Calculated from public mileage anchors; a physical milepost is not confirmed.':'Public inventory may be incomplete. Current condition is unknown.'}</p>{safeUrl(p.sourceUrl)&&<a href={safeUrl(p.sourceUrl)} target='_blank' rel='noreferrer'>Original asset source</a>}</details></>;
+
 }
 type TemperatureDay={date:string;meanTemperatureC:number|null;minTemperatureC:number|null;maxTemperatureC:number|null;meanFlag?:string;minFlag?:string;maxFlag?:string};
 function ObservationDetails({id,props}:{id:string;props:Props}){
@@ -153,11 +163,21 @@ function ObservationDetails({id,props}:{id:string;props:Props}){
  useEffect(()=>{if(!station?.historyPath)return;const abort=new AbortController();fetch(import.meta.env.BASE_URL+station.historyPath,{signal:abort.signal}).then(r=>{if(!r.ok)throw Error('Archive unavailable');return r.json();}).then(r=>setHistory(r.observations??[])).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();},[station?.historyPath]);
  if(!station)return <p>Observation unavailable.</p>;
  const day=history?.find(d=>d.date===date);
- return <><p className='selection-context'>{station.provider} · {station.id}</p><div className='selection-time'><span>Observed at station</span><strong>{timestamp(station.observedAt)}</strong></div><div className='selection-weather-lead'><output>{number(station.temperatureC,'°C')}</output></div>{station.observedAt&&props.now.getTime()-Date.parse(station.observedAt)>3*3600000&&<p className='selection-source-line needs-refresh'>Dated observation: over 3 hours old.</p>}<p>Station coordinates: {station.lat.toFixed(4)}, {station.lon.toFixed(4)}. No temperature is inferred between stations. Readings stay at their observation time as the forecast slider changes.</p><p>{station.quality}</p>{station.historyPath&&<section className='selection-section'><h3>Historical daily temperature</h3><label>Archive date <input aria-label='Temperature archive date' type='date' min={station.historyStart} max={station.historyEnd} value={date} onChange={e=>setDate(e.target.value)}/></label>{date&&(day?<dl className='selection-readings'><div><dt>Daily mean</dt><dd>{number(day.meanTemperatureC,'°C')} {day.meanFlag}</dd></div><div><dt>Minimum</dt><dd>{number(day.minTemperatureC,'°C')} {day.minFlag}</dd></div><div><dt>Maximum</dt><dd>{number(day.maxTemperatureC,'°C')} {day.maxFlag}</dd></div></dl>:<p>{history?'No daily record for this date.':'Loading archive…'}</p>)}<p>Daily station measurements; an exact-hour reading is not reconstructed. {station.historyStart}–{station.historyEnd}.</p><a href={import.meta.env.BASE_URL+station.historyPath} target='_blank' rel='noreferrer'>Download station archive (JSON)</a>{error&&<p>{error}</p>}</section>}{safeUrl(station.sourceUrl)&&<a href={safeUrl(station.sourceUrl)} target='_blank' rel='noreferrer'>{station.source}</a>}</>;
+ return <>
+
+  <div className={props.forecastView?'observed-summary':''}><div className='selection-time'><span>Observed</span><strong>{timestamp(station.observedAt)}</strong></div><div className='selection-weather-lead'><output aria-label='Observed temperature'>{number(station.temperatureC,'°C')}</output></div></div>
+  {station.observedAt&&props.now.getTime()-Date.parse(station.observedAt)>3*3600000&&<p className='selection-source-line needs-refresh'>Observation over 3 hours old.</p>}
+  {props.outlookLoading&&<p className='selection-context' role='status'>Updating forecast…</p>}
+  <TemperatureOutlook forecast={props.temperatureForecasts?.[id]} now={props.now} at={props.selectedAt} onTime={props.onForecastTime}/>
+  {station.historyPath&&<details className='selection-details'><summary>Temperature history</summary><label>Archive date <input aria-label='Temperature archive date' type='date' min={station.historyStart} max={station.historyEnd} value={date} onChange={e=>setDate(e.target.value)}/></label>{date&&(day?<dl className='selection-readings'><div><dt>Daily average</dt><dd>{number(day.meanTemperatureC,'°C')} {day.meanFlag}</dd></div><div><dt>Low</dt><dd>{number(day.minTemperatureC,'°C')} {day.minFlag}</dd></div><div><dt>High</dt><dd>{number(day.maxTemperatureC,'°C')} {day.maxFlag}</dd></div></dl>:<p>{history?'No record for this date.':'Loading history…'}</p>)}<p>Daily measurements · {station.historyStart}–{station.historyEnd}</p><a href={import.meta.env.BASE_URL+station.historyPath} target='_blank' rel='noreferrer'>Download history (JSON)</a>{error&&<p>{error}</p>}</details>}
+  <details className='selection-details'><summary>Sources & details</summary><p>{station.provider} · {station.id}</p><p>{station.quality}</p><p>Observed values are station measurements. Outlook values are Open-Meteo grid forecasts at the station location. Forecast high and low require all 24 hourly values for each CST day.</p>{safeUrl(station.sourceUrl)&&<a href={safeUrl(station.sourceUrl)} target='_blank' rel='noreferrer'>Observation source</a>}<a href='https://open-meteo.com/en/docs' target='_blank' rel='noreferrer'>Forecast source</a></details>
+ </>;
+
 }
 
 export default function SelectionDashboard(props:Props){
-  const [expanded,setExpanded]=useState(false),selection=props.selection;
+  const [expanded,setExpanded]=useState(Boolean(props.forecastView)),selection=props.selection;
+  useEffect(()=>{if(props.forecastView)setExpanded(true);},[props.forecastView]);
   if(!selection)return null;
   const sample=selection.kind==='track'?props.network.samples.find(item=>item.id===selection.id):undefined;
   const gauge=selection.kind==='gauge'?props.hydrology?.gauges.find(item=>item.station===selection.id)??props.gauges.find(item=>item.station===selection.id):undefined;
@@ -166,16 +186,26 @@ export default function SelectionDashboard(props:Props){
   const asset=selection.kind==='asset'?props.network.assets.features.find(f=>f.properties.id===selection.id):undefined;
   const regional=selection.kind==='basin'?props.majorBasins?.features.find(f=>f.properties?.id===selection.id):undefined;
   const observation=selection.kind==='observation'?props.observations?.find(f=>f.id===selection.id):undefined;
-  const title=asset?(asset.properties.name??asset.properties.kind):observation?observation.name:regional?String(regional.properties?.name):sample?sample.subdivision:gauge?.name??String(basin?.properties?.NameNom??snow?.name??selection.id);
+  const gaugeAtBasin=selection.kind==='basin'?props.gauges.find(g=>g.station===selection.id):undefined;
+  const assetCoords=asset?.geometry.type==='Point'?asset.geometry.coordinates:null;
+  const location:Location|undefined=selection.kind==='place'?selection:sample??observation??gauge??gaugeAtBasin??(assetCoords?{lat:assetCoords[1],lon:assetCoords[0]}:undefined);
+  const birch=props.pilotBasins?.features.find(f=>f.properties?.StationNum==='05MA011')?.geometry;
+  const inPilot=((selection.kind==='basin'||selection.kind==='gauge')&&selection.id==='05MA011')
+    || !!(location&&birch&&(birch.type==='Polygon'||birch.type==='MultiPolygon')&&containsLocation(birch,location));
+  const title=selection.kind==='place'?selection.subdivision:asset?(asset.properties.name??asset.properties.kind):observation?observation.name:regional?String(regional.properties?.name):sample?sample.subdivision:gauge?.name??String(basin?.properties?.NameNom??snow?.name??selection.id);
   return <div className={`selection-content${expanded?' is-expanded':''}`}>
     <div className="selection-mobile-handle" aria-hidden="true"/>
     <header className="selection-header">
-      <div><p className="selection-kicker">{selection.kind==='track'?'Track weather':selection.kind==='gauge'?'Stream gauge':selection.kind==='asset'?'Rail asset':selection.kind==='observation'?'Observed temperature':regional?'Regional drainage division':'Gauge catchment'}</p><h2>{title}</h2>{sample&&<p className="selection-position">{position(sample)}</p>}</div>
+      <div><p className="selection-kicker">{selection.kind==='place'?'Selected rail location':selection.kind==='track'?'Track weather':selection.kind==='gauge'?'Stream gauge':selection.kind==='asset'?'Rail asset':selection.kind==='observation'?'Weather station':regional?'Regional drainage division':'Gauge catchment'}</p>{observation?<select className='station-heading-select' aria-label='Weather station' value={observation.id} onChange={e=>props.onObservation?.(e.target.value)}>{props.observations?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>:<h2>{title}</h2>}{sample&&<p className="selection-position">{position(sample)}</p>}</div>
       <button type="button" className="selection-close" aria-label="Close selection details" onClick={props.onClose}>×</button>
     </header>
     <button type="button" className="selection-expand" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded?'Collapse details':'Expand details'}<span aria-hidden="true">{expanded?'⌄':'⌃'}</span></button>
     <div className="selection-scroll">
-      {selection.kind==='track'?(sample?<TrackDetails sample={sample} props={props}/>:<p className="selection-empty">Weather sample unavailable.</p>):selection.kind==='gauge'?<GaugeDetails station={selection.id} props={props}/>:selection.kind==='asset'?<AssetDetails id={selection.id} props={props}/>:selection.kind==='observation'?<ObservationDetails id={selection.id} props={props}/>:<BasinDetails station={selection.id} props={props}/>}
+      {location&&<OfficialWarnings snapshot={props.warnings} failed={props.warningFailed} location={location} now={props.now}/>}
+      {selection.kind==='basin'&&gaugeAtBasin&&<p className='selection-context'>Alerts apply at the named gauge.</p>}
+      {selection.kind==='place'?null:selection.kind==='track'?(sample?<TrackDetails sample={sample} props={props}/>:<p className="selection-empty">Weather sample unavailable.</p>):selection.kind==='gauge'?<GaugeDetails station={selection.id} props={props}/>:selection.kind==='asset'?<AssetDetails id={selection.id} props={props}/>:selection.kind==='observation'?<ObservationDetails id={selection.id} props={props}/>:<BasinDetails station={selection.id} props={props}/>}
+      {location&&<NearbyConditions federalForecasts={props.federalForecasts??[]} location={location} network={props.network} chainId={selection.kind==='place'?selection.id:sample?.chainId??asset?.properties.chainId} weather={props.weather} gauges={props.gauges} stations={props.observations??[]} showStation={selection.kind!=='observation'} showGauge={selection.kind!=='gauge'&&selection.kind!=='basin'} at={props.selectedAt} now={props.now} onGauge={props.onGauge} onStation={props.onObservation}/>}
+      {inPilot&&<LocalReports/>}
     </div>
   </div>;
 }

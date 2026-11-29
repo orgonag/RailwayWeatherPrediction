@@ -92,7 +92,17 @@ def parse_rows(features: list, daily: bool) -> list:
     return [rows[key] for key in sorted(rows)]
 
 
-def refresh_station(station: dict, now: dt.datetime) -> dict:
+def quality_counts(observations, daily):
+    counts = {'levelQualifier': {}, 'dischargeQualifier': {}}
+    for row in observations + daily:
+        for field, totals in counts.items():
+            qualifier = row.get(field)
+            if qualifier:
+                totals[qualifier] = totals.get(qualifier, 0) + 1
+    return counts
+
+
+def refresh_station(station: dict, now: dt.datetime, archived: dict | None = None) -> dict:
     station_id = station['station']
     errors = []
     today = now.date()
@@ -106,15 +116,28 @@ def refresh_station(station: dict, now: dt.datetime) -> dict:
                 'historicalLevelDatumVerified': False, 'stationRemarks': station['remarks']}
     observations, daily = [], []
     datum = None
-    try:
-        response = fetch_json(station_url)
-        datum = response['features'][0]['properties'].get('VERTICAL_DATUM')
-        metadata['stationMetadataUrl'] = station_url
-        metadata['stationMetadataResponseTime'] = response.get('timeStamp')
-        metadata['historicalLevelDatumVerified'] = bool(station['historicalDatum']) and datum == station['historicalDatum']
-    except (RuntimeError, KeyError, IndexError) as error:
-        errors.append(f'Station metadata unavailable: {error}')
-    for key, url, is_daily in [('realtime', realtime_url, False), ('daily', daily_url, True)]:
+    queries = [('realtime', realtime_url, False)]
+    if archived is None:
+        queries.append(('daily', daily_url, True))
+        try:
+            response = fetch_json(station_url)
+            datum = response['features'][0]['properties'].get('VERTICAL_DATUM')
+            metadata['stationMetadataUrl'] = station_url
+            metadata['stationMetadataResponseTime'] = response.get('timeStamp')
+            metadata['historicalLevelDatumVerified'] = bool(station['historicalDatum']) and datum == station['historicalDatum']
+        except (RuntimeError, KeyError, IndexError) as error:
+            errors.append(f'Station metadata unavailable: {error}')
+    else:
+        daily = archived['daily']
+        datum = archived.get('datum')
+        existing = archived['sourceMetadata']
+        for key in ('daily', 'stationMetadataUrl', 'stationMetadataResponseTime', 'historicalLevelDatumVerified'):
+            if key in existing:
+                metadata[key] = existing[key]
+        if existing.get('retainedDailySource'):
+            metadata['daily'] = existing['retainedDailySource']
+        metadata['retainedDailyFetchedAt'] = existing.get('retainedDailyFetchedAt') or archived.get('fetchedAt')
+    for key, url, is_daily in queries:
         try:
             features, provenance = fetch_records(url)
             metadata[key] = provenance
@@ -130,12 +153,7 @@ def refresh_station(station: dict, now: dt.datetime) -> dict:
     metadata['latestObservation'] = max((row['time'] for row in observations), default=None)
     metadata['dailyLevelAvailableThrough'] = max((row['date'] for row in daily if row['levelM'] is not None), default=None)
     metadata['dailyFlowAvailableThrough'] = max((row['date'] for row in daily if row['dischargeM3s'] is not None), default=None)
-    metadata['qualityCounts'] = {key: {} for key in ['levelQualifier', 'dischargeQualifier']}
-    for row in observations + daily:
-        for key in metadata['qualityCounts']:
-            if row.get(key):
-                counts = metadata['qualityCounts'][key]
-                counts[row[key]] = counts.get(row[key], 0) + 1
+    metadata['qualityCounts'] = quality_counts(observations, daily)
     if not observations:
         errors.append('No current station observations were returned in the preceding 30 days. Historical records do not establish current conditions.')
     else:

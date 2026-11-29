@@ -12,13 +12,9 @@ Public-data track map and linear weather, editable deterministic water-volume sc
 - Connect WSA/ECCC gauge feeds with explicit upstream/downstream relationships. No fixed travel time from simple gauge proximity.
 - Add a routed hydrologic/hydraulic model only after inputs and calibration are adequate. Keep scenario, forecast and observed evidence distinct.
 
-## Make social evidence useful
+## Expand the local report pilot
 
-- Build a source inventory per catchment: public resident posts, municipalities, road authorities, local news and field reports.
-- Use permitted APIs/licensed access. Public visibility does not guarantee reliable historical access or permission for bulk scraping; private groups are not an ingestion source without authorization.
-- Extract event time, publication time, landmarks, firsthand/repost status and location confidence; deduplicate and preserve original links.
-- Review basin membership and event-dependent connectivity. Nearby does not mean upstream; inside a basin does not prove routing to a crossing.
-- Replay Birch and Tisdale plus quiet days using only evidence available at the time. Measure social contribution separately from weather/gauges.
+Birch is the first automated collection area. See [source coverage](DATA-SOURCES.md) for the enabled feeds and [evaluation rules and current evidence](RESEARCH.md#pilot-replay-and-live-evaluation) for the decision on each basin. Obtain verified rail-impact times and comparable quiet periods, examine a month of measured source coverage, and repeat the same checks at Armley before extending alerts to other crossings.
 
 ## Add AI responsibly to the workflow
 

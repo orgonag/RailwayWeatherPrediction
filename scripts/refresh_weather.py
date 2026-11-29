@@ -1,48 +1,63 @@
-"""Refresh public modelled weather and ECCC gauges without private credentials."""
-import json
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+"""Refresh Open-Meteo corridor point forecasts using bounded sequential requests."""
 from datetime import datetime, timezone
+import json
 from pathlib import Path
+import time
+from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import urlopen, Request
+from open_meteo import ForecastCooldown, get_json
 
-ROOT=Path(__file__).resolve().parents[1]
-DATA=ROOT/'public/data'
-HOURLY='temperature_2m,precipitation,rain,showers,snow_depth,snowfall,weather_code,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m,soil_temperature_0cm,soil_moisture_0_to_1cm'
+from refresh_water_coverage import atomic_json
 
-def get_json(url):
-    for attempt in range(3):
-        try:
-            with urlopen(Request(url,headers={'User-Agent':'RWP/0.1 public research dashboard'}),timeout=55) as response: return json.load(response)
-        except Exception:
-            if attempt == 2: raise
-            time.sleep(attempt+1)
+DATA = Path(__file__).resolve().parents[1] / 'public/data'
+HOURLY = 'temperature_2m,precipitation,rain,showers,snow_depth,snowfall,weather_code,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m,soil_temperature_0cm,soil_moisture_0_to_1cm'
+
+
+def batch(samples):
+    query = urlencode(dict(latitude=','.join(str(s['lat']) for s in samples),
+                           longitude=','.join(str(s['lon']) for s in samples),
+                           hourly=HOURLY, current='temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',
+                           past_days=1, forecast_days=5, timezone='GMT', wind_speed_unit='kmh'))
+    result = get_json('https://api.open-meteo.com/v1/forecast?' + query)
+    rows = result if isinstance(result, list) else [result]
+    if len(rows) != len(samples):
+        raise ValueError('Weather response count mismatch')
+    stamp = datetime.now(timezone.utc).isoformat()
+    points = {}
+    for sample, row in zip(samples, rows):
+        if row.get('utc_offset_seconds') != 0 or abs(row['latitude'] - sample['lat']) > 1 or abs(row['longitude'] - sample['lon']) > 1:
+            raise ValueError('Unexpected point coordinates or time zone')
+        hours = row['hourly']
+        if not hours['time'] or not all(len(hours[key]) == len(hours['time']) for key in HOURLY.split(',')):
+            raise ValueError('Incomplete hourly forecast arrays')
+        points[sample['id']] = dict(sampleId=sample['id'], fetchedAt=stamp, latitude=row['latitude'],
+                                    longitude=row['longitude'], current=row.get('current'), hourly=hours)
+    return points
+
 
 def main():
-    network=json.loads((DATA/'network.json').read_text())
-    now=datetime.now(timezone.utc).isoformat()
-    points={};errors=[]
-    def batch(samples):
-        query=urlencode(dict(latitude=','.join(str(s['lat']) for s in samples),longitude=','.join(str(s['lon']) for s in samples),hourly=HOURLY,current='temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',past_days=1,forecast_days=5,timezone='GMT',wind_speed_unit='kmh'))
-        result=get_json('https://api.open-meteo.com/v1/forecast?'+query)
-        result=result if isinstance(result,list) else [result]
-        if len(result) != len(samples): raise ValueError('Weather response count mismatch')
-        return {s['id']:dict(sampleId=s['id'],fetchedAt=now,latitude=r['latitude'],longitude=r['longitude'],current=r.get('current'),hourly=r['hourly']) for s,r in zip(samples,result)}
-    samples=network['samples']
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        jobs=[pool.submit(batch,samples[i:i+15]) for i in range(0,len(samples),15)]
-        for job in as_completed(jobs):
-            try: points.update(job.result())
-            except Exception as exc: errors.append(str(exc))
-    if not points: raise RuntimeError('No weather fetched; previous snapshot preserved: '+'; '.join(errors))
-    # Preserve older per-point timestamps when an individual batch failed.
-    if (DATA/'weather.json').exists():
-        previous=json.loads((DATA/'weather.json').read_text())
-        points={**previous.get('points',{}),**points}
-    (DATA/'weather.json').write_text(json.dumps(dict(fetchedAt=now,source='Open-Meteo Forecast API; modelled conditions and forecasts, not station observations',points=points,errors=errors),separators=(',',':'))+'\n')
-    # Provider-aware gauge acquisition is separate; never replace the corridor catalogue.
-    print(f'Weather: {len(points)}/{len(samples)} samples; {len(errors)} batch errors.')
-    if errors: raise RuntimeError('Partial weather refresh; errors retained in snapshot')
+    samples = json.loads((DATA / 'network.json').read_text())['samples']
+    output = DATA / 'weather.json'
+    previous = json.loads(output.read_text())['points'] if output.exists() else {}
+    updates, errors = {}, []
+    for index in range(0, len(samples), 10):
+        try:
+            updates.update(batch(samples[index:index + 10]))
+        except (ValueError, KeyError, OSError) as exc:
+            errors.append(f'Batch {index // 10 + 1}: {exc}')
+            if isinstance(exc, ForecastCooldown) or isinstance(exc, HTTPError) and exc.code == 429:
+                break
+        if index + 10 < len(samples):
+            time.sleep(2)
+    if not updates:
+        raise RuntimeError('No forecasts fetched; dated snapshot retained. ' + ' '.join(errors))
+    atomic_json(output, dict(fetchedAt=datetime.now(timezone.utc).isoformat(),
+                             source='Open-Meteo Forecast API; modelled conditions and forecasts, not station observations',
+                             points={**previous, **updates}, errors=errors))
+    print(f'Updated {len(updates)}/{len(samples)} corridor forecasts; {len(errors)} errors.')
+    if errors:
+        raise SystemExit(1)
 
-if __name__=='__main__':main()
+
+if __name__ == '__main__':
+    main()
