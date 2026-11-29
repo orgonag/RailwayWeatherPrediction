@@ -273,14 +273,38 @@ def refresh_snow(catalog):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-snow', action='store_true', help='Refresh only WMS catalog, preserving basin snapshot')
+    parser.add_argument('--snow-only', action='store_true', help='Refresh snow using the current dated map catalog')
     args = parser.parse_args()
-    catalog = refresh_catalog()
-    (DATA/'map-layers.json').write_text(json.dumps(catalog, ensure_ascii=False, indent=2)+'\n')
-    print(f"Map catalog: {sum(p['status']=='available' for p in catalog['products'].values())}/{len(PRODUCTS)} products; {len(catalog['errors'])} errors.")
+    catalog_path = DATA/'map-layers.json'
+    prior = json.loads(catalog_path.read_text()) if catalog_path.exists() else {}
+    if args.snow_only:
+        catalog = prior
+    else:
+        catalog = refresh_catalog()
+        available = [key for key, product in catalog['products'].items() if product['status'] == 'available']
+        if not available:
+            raise RuntimeError('No new map product available; retaining previous catalog')
+        for key, product in catalog['products'].items():
+            if key in available:
+                product['fetchedAt'] = catalog['fetchedAt']
+            elif prior.get('products', {}).get(key, {}).get('status') == 'available':
+                previous = prior['products'][key]
+                catalog['products'][key] = {**previous, 'fetchedAt': previous.get('fetchedAt', prior['fetchedAt']), 'refreshError': product['error']}
+        catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2)+'\n')
+        print(f"Map catalog: {len(available)}/{len(PRODUCTS)} products refreshed.")
     if not args.skip_snow:
+        snow_path = DATA/'basin-snow.json'
+        previous = json.loads(snow_path.read_text()) if snow_path.exists() else {}
+        old_basins = {b['station']: b for b in previous.get('basins', [])}
         snow = refresh_snow(catalog)
-        (DATA/'basin-snow.json').write_text(json.dumps(snow, ensure_ascii=False, indent=2, allow_nan=False)+'\n')
-        print(f"Basin snow: {sum(b['sweMm'] is not None for b in snow['basins'])}/{len(snow['basins'])} numeric model estimates; {len(snow['errors'])} errors.")
+        if not any(b.get('sweMm') is not None for b in snow['basins']):
+            raise RuntimeError('No new basin SWE available; retaining previous snapshot')
+        for i, basin in enumerate(snow['basins']):
+            old = old_basins.get(basin['station'])
+            if basin.get('sweMm') is None and old and old.get('sweMm') is not None:
+                snow['basins'][i] = {**old, 'error': basin.get('error', 'Latest acquisition unavailable')}
+        snow_path.write_text(json.dumps(snow, ensure_ascii=False, indent=2, allow_nan=False)+'\n')
+        print(f"Basin snow: {len(snow['errors'])} reported gaps.")
 
 
 if __name__ == '__main__': main()

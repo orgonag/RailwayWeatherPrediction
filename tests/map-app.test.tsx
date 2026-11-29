@@ -25,7 +25,7 @@ it('updates the selected-location temperature at +72h and retains a following24h
   const select=await screen.findByRole('button',{name:'Select test location'});
   expect((screen.getByLabelText('Weather layer') as HTMLSelectElement).value).toBe('temperature');
   expect(screen.getByTestId('map-weather').textContent).toBe('no raster');
-  expect(screen.getByTestId('map-rail-handler').textContent).toBe('subdivision');
+  expect(screen.getByTestId('map-rail-handler').textContent).toBe('point');
   expect(screen.queryByLabelText('Forecast hour offset')).toBeNull();
   fireEvent.focus(screen.getByLabelText('Find a location'));
   expect(screen.queryByText('Railway forecast point')).toBeNull();
@@ -41,6 +41,6 @@ it('updates the selected-location temperature at +72h and retains a following24h
   expect(screen.getByLabelText('Selected period total water equivalent').textContent).toContain('12');
   expect(screen.getByLabelText('Selected period liquid rain').textContent).toContain('9');
   fireEvent.click(screen.getByRole('button',{name:'View period amounts'}));
-  expect(screen.getByRole('columnheader',{name:'12h selected period water · mm'})).toBeTruthy();
+  expect(screen.getByRole('columnheader',{name:'12h precipitation · mm'})).toBeTruthy();
   expect(screen.getByRole('cell',{name:'12.0 mm'})).toBeTruthy();
 });

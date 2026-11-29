@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-from refresh_hydrology import STATIONS, refresh_station
+from refresh_hydrology import STATIONS, quality_counts, refresh_station
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data'
@@ -200,12 +200,19 @@ def archive_manifest(history):
             'sourceUrls':history.get('sourceUrls',[])}
 
 
-def acquire_station(station, now):
+def acquire_station(station, now, current_only=False):
     known = next((s for s in STATIONS if s['station'] == station['station']), {})
     definition = {**station, 'historicalDatum': known.get('historicalDatum'),
                   'levelContinuityBreaks': known.get('levelContinuityBreaks', []), 'remarks': known.get('remarks', [])}
-    history = refresh_station(definition, now)
-    history.update({key: value for key, value in station.items() if key not in {'datum'}})
+    previous_path = DATA / 'history' / f"{station['station']}.json"
+    previous = json.loads(previous_path.read_text()) if previous_path.exists() else None
+    history = refresh_station(definition, now, archived=previous if current_only else None)
+    federal_url = history['sourceUrl']
+    history.update({key: value for key, value in station.items() if key not in {'datum', 'realtimeProvider'}})
+    # Catalogue ownership and the actual source of the published readings can differ.
+    history['realtimeProvider'] = 'ECCC' if history['observations'] or station.get('realtimeProvider') == 'ECCC' else None
+    if history['observations']:
+        history['sourceUrl'] = federal_url
     history['fetchedAt'] = now.isoformat().replace('+00:00', 'Z')
     if station.get('provider') == 'WSA' and station.get('provincialSourceUrl'):
         try:
@@ -213,36 +220,56 @@ def acquire_station(station, now):
             observations, parsed = parse_wsa_hydrograph(raw.decode(), station['station'], now)
             history['observations'] = observations
             history['sourceMetadata']['provincialHydrograph'] = {**provenance, 'series': parsed, 'fetchedAt': history['fetchedAt']}
-            history['sourceMetadata']['latestObservation'] = max((r['time'] for r in observations if r['levelM'] is not None or r['dischargeM3s'] is not None), default=None)
+            history['sourceUrl'] = station['provincialSourceUrl']
             history['realtimeProvider'] = 'WSA'
             history['errors'] = [e for e in history['errors'] if not e.startswith('No current station observations')]
             history['errors'].append('WSA public hydrograph observations are provisional; individual quality flags and level datum are not supplied by this graph. Native published times retained.')
         except (OSError, ValueError) as error:
             history['errors'].append(f'WSA public hydrograph unavailable: {error}')
-    previous_path = DATA / 'history' / f"{station['station']}.json"
-    if previous_path.exists():
-        previous = json.loads(previous_path.read_text())
+    if previous:
         # Failed calls may retain dated observations, never relabelled as newly observed.
         if not history['observations'] and previous.get('observations'):
             history['observations'] = previous['observations']
-            history['sourceMetadata']['retainedObservationsFetchedAt'] = previous.get('fetchedAt')
+            old_meta = previous['sourceMetadata']
+            origin = old_meta.get('retainedObservationsSource')
+            if not origin:
+                # Legacy snapshots sometimes inherited the catalogue's provider. WSA
+                # rows carry an explicit WSA qualifier on every reported measurement.
+                wsa = any('WSA public hydrograph' in str(row.get(key, ''))
+                          for row in previous['observations'] for key in ('levelQualifier', 'dischargeQualifier'))
+                provider = previous.get('realtimeProvider')
+                if wsa:
+                    provider = 'WSA'
+                elif old_meta.get('realtime', {}).get('numberReturned'):
+                    provider = 'ECCC'
+                url = {'WSA': station.get('provincialSourceUrl'), 'ECCC': federal_url}.get(provider) or previous.get('sourceUrl')
+                origin = {'provider': provider, 'url': url}
+            history['realtimeProvider'] = origin['provider']
+            history['sourceUrl'] = origin['url']
+            history['sourceMetadata']['retainedObservationsSource'] = origin
+            history['sourceMetadata']['retainedObservationsFetchedAt'] = old_meta.get('retainedObservationsFetchedAt') or previous.get('fetchedAt')
         if not history['daily'] and previous.get('daily'):
             history['daily'] = previous['daily']
-            history['sourceMetadata']['retainedDailyFetchedAt'] = previous.get('fetchedAt')
+            old_meta = previous['sourceMetadata']
+            history['sourceMetadata']['retainedDailyFetchedAt'] = old_meta.get('retainedDailyFetchedAt') or previous.get('fetchedAt')
+            history['sourceMetadata']['retainedDailySource'] = old_meta.get('retainedDailySource') or old_meta.get('daily')
     for archive_path in sorted((DATA/'unit-history').glob(f"{station['station']}-*.json")):
         merge_unit_archive(history, json.loads(archive_path.read_text()))
     history['historyAvailableThrough'] = max((r['date'] for r in history['daily'] if r.get('levelM') is not None or r.get('dischargeM3s') is not None), default=None)
     for field, label in [('levelM','dailyLevelAvailableThrough'),('dischargeM3s','dailyFlowAvailableThrough')]:
         history['sourceMetadata'][label] = max((r['date'] for r in history['daily'] if r.get(field) is not None),default=None)
-    atomic_json(previous_path, history)
     actual = [r for r in history['observations'] if r['levelM'] is not None or r['dischargeM3s'] is not None]
     latest, old = (actual[-1], actual[-2] if len(actual) > 1 else {}) if actual else ({}, {})
-    gauge = {**station, 'realtimeProvider': history.get('realtimeProvider'), 'time': latest.get('time'),
+    history['sourceMetadata']['latestObservation'] = latest.get('time')
+    history['sourceMetadata']['qualityCounts'] = quality_counts(history['observations'], history['daily'])
+    atomic_json(previous_path, history)
+    gauge = {**station, 'sourceUrl': history['sourceUrl'], 'realtimeProvider': history.get('realtimeProvider'), 'time': latest.get('time'),
              'levelM': latest.get('levelM'), 'dischargeM3s': latest.get('dischargeM3s'),
              'previousTime': old.get('time'), 'previousLevelM': old.get('levelM'),
              'historyAvailableThrough': history['historyAvailableThrough'],
              'historyYears': sorted({int(r['date'][:4]) for r in history['daily']}),
              'levelQualifier': latest.get('levelQualifier'), 'dischargeQualifier': latest.get('dischargeQualifier')}
+    gauge.pop('error', None)
     if not actual:
         gauge['error'] = 'No dated public observations available; historical data and official source remain separately accessible.'
     print(f"{station['station']}: {station['provider']}; {len(actual)} observations; {len(history['daily'])} daily rows", flush=True)
@@ -253,6 +280,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--catalogue-only', action='store_true')
     parser.add_argument('--reuse-catalogue', action='store_true')
+    parser.add_argument('--current-only', action='store_true', help='Reuse curated station metadata and daily history while refreshing live gauge records.')
     args = parser.parse_args()
     now = dt.datetime.now(dt.timezone.utc); stamp = now.isoformat().replace('+00:00', 'Z')
     if args.reuse_catalogue:
@@ -318,9 +346,19 @@ def main():
     if args.catalogue_only:
         return
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(lambda station: acquire_station(station,now),stations))
+        results = list(pool.map(lambda station: acquire_station(station,now,args.current_only),stations))
     gauges = [g for g,_ in results]
-    atomic_json(DATA/'gauges.json', {'fetchedAt':stamp,'gauges':gauges})
+    failures = []
+    for gauge, history in results:
+        meta = history['sourceMetadata']
+        federal = meta.get('realtime', {})
+        received = 'numberReturned' in federal and 'error' not in federal
+        if gauge.get('provider') == 'WSA' and gauge.get('provincialSourceUrl'):
+            received = 'provincialHydrograph' in meta or (received and bool(federal.get('numberReturned')))
+        if not received:
+            failures.append(gauge['station'])
+    atomic_json(DATA/'gauges.json', {'fetchedAt':stamp, 'gauges':gauges,
+                                     'checkedStations':len(gauges)-len(failures), 'refreshErrors':failures})
     # Compatibility snapshot: the original two; the rest remain per-station lazy files.
     old_snapshot = json.loads((DATA/'hydrology.json').read_text())
     old_snapshot.update(fetchedAt=stamp,gauges=[h for _,h in results if h['station'] in {'05MA011','05KB003'}])

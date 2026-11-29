@@ -1,0 +1,141 @@
+{
+  "rulesVersion": 1,
+  "timeZone": "America/Regina",
+  "windows": [
+    {
+      "id": "birch-spring",
+      "basin": "birch",
+      "from": "2026-04-16",
+      "through": "2026-04-24",
+      "outcome": "recalled-impact",
+      "firstImpactAt": null,
+      "archiveComplete": false,
+      "publicOnly": {
+        "firstPubliclyAvailableContext": "2026-04-17",
+        "evidence": [
+          "wsa-runoff",
+          "wsa-high-flow"
+        ],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "withLocalReports": {
+        "firstPubliclyAvailableContext": "2026-04-17",
+        "evidence": [
+          "wsa-runoff",
+          "wsa-high-flow"
+        ],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "additionalLeadHours": null
+    },
+    {
+      "id": "armley-spring",
+      "basin": "armley",
+      "from": "2026-04-27",
+      "through": "2026-05-06",
+      "outcome": "recalled-impact",
+      "firstImpactAt": null,
+      "archiveComplete": false,
+      "publicOnly": {
+        "firstPubliclyAvailableContext": "2026-04-28",
+        "evidence": [
+          "wsa-april",
+          "wsa-may"
+        ],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "withLocalReports": {
+        "firstPubliclyAvailableContext": "2026-04-28",
+        "evidence": [
+          "wsa-april",
+          "highway335",
+          "wsa-may"
+        ],
+        "localContext": [
+          "highway335"
+        ],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "additionalLeadHours": null
+    },
+    {
+      "id": "birch-comparison",
+      "basin": "birch",
+      "from": "2026-04-07",
+      "through": "2026-04-15",
+      "outcome": "unverified-control",
+      "firstImpactAt": null,
+      "archiveComplete": false,
+      "publicOnly": {
+        "firstPubliclyAvailableContext": null,
+        "evidence": [],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "withLocalReports": {
+        "firstPubliclyAvailableContext": null,
+        "evidence": [],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "additionalLeadHours": null
+    },
+    {
+      "id": "armley-comparison",
+      "basin": "armley",
+      "from": "2026-04-17",
+      "through": "2026-04-26",
+      "outcome": "unverified-control",
+      "firstImpactAt": null,
+      "archiveComplete": false,
+      "publicOnly": {
+        "firstPubliclyAvailableContext": null,
+        "evidence": [],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "withLocalReports": {
+        "firstPubliclyAvailableContext": null,
+        "evidence": [],
+        "localContext": [],
+        "firsthandCandidates": [],
+        "firstDocumentedCrossingSignalAt": null,
+        "historicalLeadHours": null,
+        "missedBeforeImpact": null,
+        "quietDayFalseFlags": null
+      },
+      "additionalLeadHours": null
+    }
+  ]
+}

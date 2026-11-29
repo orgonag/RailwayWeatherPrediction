@@ -46,3 +46,23 @@
 .selection-readings{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}.selection-readings dt{font-size:15px}.selection-readings dd{font-size:16px}.selection-totals{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.selection-totals>div:last-child{grid-column:auto}.selection-totals dt{font-size:15px}.selection-totals dd{font-size:17px}
 }
 @media(max-width:360px){.selection-readings,.selection-totals{grid-template-columns:repeat(2,minmax(0,1fr))}.selection-totals>div:last-child{grid-column:1/-1}}
+
+.station-picker{display:block;font-size:13px;color:#597276;margin-bottom:20px}.station-picker select{display:block;width:100%;min-width:0;margin-top:6px;padding:9px;border:1px solid #d2dfd8;border-radius:6px;background:#f8fbf9;font-size:14px;color:#254c52}
+.temperature-outlook{border-top:1px solid #dfe7e1;margin-top:20px;padding-top:20px}.temperature-outlook h3{font-size:16px}.outlook-period{display:flex;flex-shrink:0;gap:3px}.outlook-period button[aria-pressed=true]{background:#286e92;color:white}.outlook-period button{white-space:nowrap;padding:7px!important}
+.outlook-selected{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;background:#edf5fa;border-radius:7px;margin:12px 0}.outlook-selected>div{display:flex;flex-direction:column;gap:3px}.outlook-selected span{font-size:13px;color:#4f6f83}.outlook-selected strong{font-size:26px;color:#286e92}.outlook-selected>span{max-width:125px;text-align:right}.temperature-outlook svg{display:block;width:100%;margin:10px 0}.temperature-outlook svg text{font-size:11px;fill:#5b737b}.outlook-table{width:100%;border-collapse:collapse;font-size:14px}.outlook-table caption{text-align:left;color:#597276;font-size:13px;margin-bottom:8px}.outlook-table th,.outlook-table td{padding:7px 4px;border-bottom:1px solid #e4ebe5;text-align:right}.outlook-table th:first-child{text-align:left}.outlook-table th button{font-size:14px;background:none;color:#286e92;text-align:left;padding:0}.selection-source-line,.gauge-history-note,.gauge-history-reading small,.gauge-history-legend small{font-size:13px!important}
+.observed-summary{display:flex;align-items:center;justify-content:space-between;gap:10px}.observed-summary .selection-weather-lead,.observed-summary .selection-time{margin:0}.observed-summary .selection-weather-lead output{font-size:24px;letter-spacing:-.5px}.observed-summary+.selection-source-line{margin-top:8px;padding-top:0;border:0}
+.selection-header>div{min-width:0;flex:1}.station-heading-select{display:block;max-width:100%;width:100%;font-size:20px;font-weight:650;color:#25494f;border:0;border-bottom:1px solid #dbe6e0;border-radius:0;background:#fff;padding:6px 20px 7px 0;margin-top:5px}.temperature-outlook{margin-top:14px;padding-top:14px}.temperature-outlook svg{max-height:105px}.outlook-table th,.outlook-table td{padding:5px 4px}
+
+.official-warnings,.nearby-conditions section{margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid #dce5e1}
+.official-warnings h3,.nearby-conditions h3{font-size:16px;margin:0 0 6px}
+.official-warnings p,.nearby-conditions p{font-size:14px;margin:4px 0}
+.official-warnings small,.nearby-conditions small,.feed-health small{font-size:12px;color:#526668;display:block}
+.official-warnings article{padding:9px 11px;border-left:3px solid #bb7626;background:#fff5df;margin:8px 0}
+.official-warnings a,.nearby-name{color:#126573;text-decoration:underline;text-underline-offset:2px}
+.nearby-name{background:none;padding:5px 0;text-align:left;font-weight:600}
+.nearby-conditions{margin-top:14px}
+.rail-outlook{width:100%;font-size:13px;border-collapse:collapse;margin:8px 0}
+.rail-outlook tr>*{border-bottom:1px solid #dde5df;text-align:right;padding:5px 2px}
+.rail-outlook tr>*:first-child{text-align:left}
+.feed-health dl{margin:0}.feed-health dl>div{padding:8px 0;border-bottom:1px solid #dce5e1}
+.feed-health dt{font-weight:600}.feed-health dd{margin:0}

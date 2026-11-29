@@ -3,22 +3,32 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      slow:
+        description: Refresh station archives and published catchment outlines too
+        type: boolean
+        default: false
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17 0,3,9,12,15,18,21 * * *'
+    - cron: '17 6 * * 1-6'
+    - cron: '17 6 * * 0'
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    outputs:
-      pages_ready: ${{ steps.pages.outcome == 'success' }}
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: pages
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -29,41 +39,65 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: python -m unittest discover -s scripts/tests -v
-      - name: Refresh public weather
-        run: python scripts/refresh_weather.py
-      - name: Refresh actual station temperatures and bounded daily history
-        run: python scripts/refresh_temperature_observations.py --history
-      - name: Refresh public map layers and snowpack
-        run: python scripts/refresh_map_layers.py
-      - name: Refresh corridor gauges, basins and station history
-        run: python scripts/refresh_water_coverage.py
-      - name: Refresh published gauge catchment display polygons
-        run: python scripts/refresh_gauge_catchments.py
+      - name: Restore validated published data and check each source
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          SLOW: ${{ inputs.slow || github.event.schedule == '17 6 * * 0' }}
+        run: |
+          args=(--site "$SITE_URL" --release "$GITHUB_SHA" --run-id "$RUN_ID")
+          if [[ "$SLOW" == "true" ]]; then args+=(--slow); fi
+          python -u scripts/publish_feeds.py refresh "${args[@]}"
       - run: npm run data:validate
       - run: npm run build:all
         env:
           RWP_BASE_PATH: /RailwayWeatherPrediction/
           VITE_REPOSITORY_URL: https://github.com/orgonag/RailwayWeatherPrediction
           VITE_AI_ENDPOINT: ${{ vars.VITE_AI_ENDPOINT }}
-      - uses: actions/configure-pages@v5
-        id: pages
-        continue-on-error: true
+      - name: Retain forecast versions for retrospective evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecast-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            public/data/weather.json
+            public/data/temperature-forecast.json
+            public/data/official-forecasts.json
+            public/data/map-layers.json
+            public/data/feed-status.json
+          retention-days: 90
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
-        if: steps.pages.outcome == 'success'
         with:
           path: dist
-      - name: Pages setup required
-        if: steps.pages.outcome != 'success'
-        run: |
-          echo '::notice::Build verified. Enable Settings > Pages > Source > GitHub Actions, then rerun this workflow. No extra repository variable is required.'
   deploy:
-    if: needs.build.outputs.pages_ready == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
     steps:
-      - name: Deploy
-        id: deployment
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check the real public release and record delivered signals
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          python scripts/publish_feeds.py verify --site "$SITE_URL" --release "$GITHUB_SHA" --run-id "$RUN_ID"
+          python scripts/pilot_delivery.py --site "$SITE_URL" --release "$GITHUB_SHA" --run-id "$RUN_ID" --output .cache/pilot-delivery.json
+      - name: Retain pilot delivery measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .cache/pilot-delivery.json
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error

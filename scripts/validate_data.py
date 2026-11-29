@@ -90,3 +90,18 @@ for station in temperatures['stations']:
                 if row[key+'Flag']:
                     require(row[key+'TemperatureC'] is None,'Flagged historical temperature treated as observed')
 print(f'Validated {len(subs)} subdivisions, {len(ids)} weather samples, {len(gauges["gauges"])} gauges with downloadable history, {len(major["features"])} regional basins, {len(catchment_ids)} displayed gauge catchments, two original analysis basins and {len(temperatures["stations"])} actual temperature stations with daily archives.')
+
+# Forecasts share station identity, never the observed-value field.
+outlooks=json.loads((data/'temperature-forecast.json').read_text())
+station_by_id={s['id']:s for s in temperatures['stations']}
+require(set(outlooks['stations']) <= set(station_by_id),'Unknown outlook station')
+for sid, point in outlooks['stations'].items():
+    require(point['stationId']==sid and point.get('sourceUrl'),'Outlook identity/provenance missing')
+    require(time(point['fetchedAt']).tzinfo is not None,'Outlook timestamp lacks timezone')
+    require(point['requestedLatitude']==station_by_id[sid]['lat'] and point['requestedLongitude']==station_by_id[sid]['lon'],'Outlook moved from observing station')
+    hours=point['hourly']; times=[time(t) for t in hours['time']]
+    require(0<len(times)<=300 and len(times)==len(hours['temperatureC']),'Invalid outlook arrays')
+    require(all(t.tzinfo is not None and t.minute==0 and t.second==0 for t in times),'Invalid outlook hour')
+    require(all((b-a).total_seconds()==3600 for a,b in zip(times,times[1:])),'Missing/duplicate outlook timestamps')
+    require(all(numeric(v) for v in hours['temperatureC']),'Invalid forecast temperature')
+print(f"Validated {len(outlooks['stations'])} separate station outlooks.")

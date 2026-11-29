@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import type { FeatureCollection } from 'geojson';
 import type { MapProps, WeatherFrameState } from '../map/contracts';
-import { fmt } from '../lib/presentation';
+import { temperatureAt } from '../map/temperature-outlook';
+import { fmt, timeLabel } from '../lib/presentation';
 import { TERRAIN_WMS, TERRAIN_LAYER, FLOW_WMS, FLOW_LAYERS, FLOW_MIN_ZOOM } from '../map/terrain';
 import 'leaflet/dist/leaflet.css';
 import './track-map.css';
@@ -94,7 +95,7 @@ export default function TrackMap(props:MapProps){
       onEachFeature:(feature,layer)=>{
         const name=String(feature.properties.subdivision??'Unnamed subdivision');
         const select=()=>current.current.onSubdivision(name);
-        layer.bindTooltip(textNode(`${name} subdivision · public historical rail geometry`),{className:'rwp-map-tooltip',sticky:true});
+        layer.bindTooltip(textNode(`${name} subdivision`),{className:'rwp-map-tooltip',sticky:true});
         layer.on('click',(event:L.LeafletMouseEvent)=>{
           const click=current.current.onTrackClick;
           if(click&&event.latlng)click(feature.properties.id,event.latlng.lat,event.latlng.lng);
@@ -151,8 +152,8 @@ export default function TrackMap(props:MapProps){
     const bind=(feature:GeoJSON.Feature,layer:L.Layer,isSnow:boolean)=>{
       const station=String(feature.properties?.StationNum??''),name=String(feature.properties?.NameNom??station);
       const estimate=props.snowpack?.basins.find(b=>b.station===station);
-      const details=isSnow?` · ${estimate?.sweMm==null?'SWE unavailable':`${fmt(estimate.sweMm)} mm SWE`} · ${estimate?.time??'time unavailable'}`:` · ${fmt(feature.properties?.Area_km2)} km² gross gauge catchment`;
-      const label=`${name} · ${station}${details} · screening basin, not a verified rail crossing catchment`;
+      const details=isSnow?` · ${estimate?.sweMm==null?'SWE unavailable':`${fmt(estimate.sweMm)} mm SWE`} · ${timeLabel(estimate?.time)} CST`:` · Gauge catchment${typeof feature.properties?.Area_km2==='number'?' · '+fmt(feature.properties.Area_km2)+' km²':''}`;
+      const label=`${name} · ${station}${details}`;
       const select=()=>current.current.onBasin?.(station);
       layer.bindTooltip(textNode(label),{className:'rwp-map-tooltip',sticky:true});
       if(station){layer.on('click',select);layer.on('add',()=>accessible(layer as L.Path,label,select));}
@@ -201,11 +202,13 @@ export default function TrackMap(props:MapProps){
   useEffect(()=>{
     const group=groups.current?.observations;if(!group)return;group.clearLayers();if(!props.showObservations)return;
     for(const station of props.observations??[]){
-      const label=`${station.name} · observed ${station.temperatureC==null?'temperature unavailable':station.temperatureC+' °C'} · ${station.observedAt??'time unavailable'}`;
-      const marker=iconMarker([station.lat,station.lon],'rwp-temperature-marker',textNode('🌡 '+(station.temperatureC==null?'—':station.temperatureC.toFixed(1)+'°C')),'gaugeMarkers',54,28).addTo(group),select=()=>current.current.onObservation?.(station.id);
+      const forecast=Boolean(props.temperatureForecasts),value=forecast?temperatureAt(props.temperatureForecasts?.[station.id],props.temperatureAt??props.now):station.temperatureC;
+      const time=forecast?props.temperatureAt?.toISOString():station.observedAt;
+      const label=`${station.name} · ${forecast?'Forecast':'Observed'} ${value==null?'unavailable':value.toFixed(1)+'°C'} · ${timeLabel(time)} CST`;
+      const marker=iconMarker([station.lat,station.lon],'rwp-temperature-marker'+(forecast?' is-forecast':''),textNode('🌡 '+(value==null?'—':value.toFixed(1)+'°C')),'gaugeMarkers',54,28).addTo(group),select=()=>current.current.onObservation?.(station.id);
       marker.bindTooltip(textNode(label),{className:'rwp-map-tooltip'}).on('click',select);accessible(marker,label,select);
     }
-  },[props.observations,props.showObservations]);
+  },[props.observations,props.showObservations,props.temperatureForecasts,props.temperatureAt?.getTime()]);
 
   useEffect(()=>{
     const m=map.current;if(!m)return;
@@ -280,6 +283,6 @@ export default function TrackMap(props:MapProps){
 
   return <div className="track-map-shell">
     <div ref={container} className="track-map" role="region" aria-label="Interactive railway track and forecast map"/>
-    {(terrainError||flowError||(props.showFlow&&!flowZoomed))&&<div className='rwp-terrain-status' role='status'>{terrainError?'Terrain imagery unavailable. ':''}{flowError?'Stream-direction imagery unavailable. ':''}{props.showFlow&&!flowZoomed?'Zoom in to level 12+ to see mapped stream arrows.':''}</div>}{weatherStatus&&<div className="rwp-map-status" role="status">{weatherStatus}</div>}
+    {(terrainError||flowError||(props.showFlow&&!flowZoomed))&&<div className='rwp-terrain-status' role='status'>{terrainError?'Terrain imagery unavailable. ':''}{flowError?'Stream-direction imagery unavailable. ':''}{props.showFlow&&!flowZoomed?'Zoom in to see stream direction.':''}</div>}{weatherStatus&&<div className="rwp-map-status" role="status">{weatherStatus}</div>}
   </div>;
 }

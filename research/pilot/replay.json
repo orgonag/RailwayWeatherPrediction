@@ -1,0 +1,20 @@
+{
+  "timeZone": "America/Regina",
+  "rulesVersion": 1,
+  "windows": [
+    {"id":"birch-spring","basin":"birch","from":"2026-04-16","through":"2026-04-24","outcome":"recalled-impact","firstImpactAt":null,"archiveComplete":false},
+    {"id":"armley-spring","basin":"armley","from":"2026-04-27","through":"2026-05-06","outcome":"recalled-impact","firstImpactAt":null,"archiveComplete":false},
+    {"id":"birch-comparison","basin":"birch","from":"2026-04-07","through":"2026-04-15","outcome":"unverified-control","firstImpactAt":null,"archiveComplete":false},
+    {"id":"armley-comparison","basin":"armley","from":"2026-04-17","through":"2026-04-26","outcome":"unverified-control","firstImpactAt":null,"archiveComplete":false}
+  ],
+  "evidence": [
+    {"basin":"birch","id":"wsa-runoff","layer":"public","relevance":"regional","published":"2026-04-17","source":"https://wsask.ca/water-security-agency-issues-april-update-to-2026-spring-runoff-outlook/"},
+    {"basin":"birch","id":"wsa-high-flow","layer":"public","relevance":"regional","published":"2026-04-18","source":"https://wsask.ca/wsa-issues-high-flow-advisory-for-early-next-week/"},
+    {"basin":"birch","id":"highway16","layer":"social","relevance":"nearby","published":"2026-06-30T15:55:07+00:00","source":"research/birch/S01-publication-metadata.json"},
+    {"basin":"birch","id":"undated-originals","layer":"social","relevance":"unresolved","published":null,"source":"research/birch/social-post-leads.csv"},
+    {"basin":"armley","id":"wsa-april","layer":"public","relevance":"regional","published":"2026-04-28","source":"https://wsask.ca/high-flow-advisory/"},
+    {"basin":"armley","id":"wsa-may","layer":"public","relevance":"regional","published":"2026-05-04","source":"https://wsask.ca/high-flows-advisory-for-quill-lakes-carrot-river-and-parts-of-assiniboine-river-basin/"},
+    {"basin":"armley","id":"highway335","layer":"local-news","relevance":"nearby","published":"2026-05-03","source":"research/tisdale/event-timeline.csv"},
+    {"basin":"armley","id":"original-road-photo","layer":"social","relevance":"unresolved","published":null,"source":"research/tisdale/evidence-screening.csv"}
+  ]
+}

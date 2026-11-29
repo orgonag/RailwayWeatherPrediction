@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "pilot": "birch-elfros",
+  "checkedAt": "2026-11-29T16:46:00Z",
+  "lastSuccessAt": "2026-11-29T16:46:00Z",
+  "sources": [
+    {
+      "id": "regional-video",
+      "label": "Regional Saskatchewan video",
+      "checkedAt": "2026-11-29T16:46:00Z",
+      "lastSuccessAt": "2026-11-29T16:46:00Z",
+      "candidatesChecked": 15,
+      "status": "ok"
+    },
+    {
+      "id": "community-posts",
+      "label": "Saskatchewan community posts",
+      "checkedAt": "2026-11-29T16:46:00Z",
+      "lastSuccessAt": "2026-11-29T16:46:00Z",
+      "candidatesChecked": 125,
+      "status": "ok"
+    },
+    {
+      "id": "water-news",
+      "label": "WaterPortal news relay",
+      "checkedAt": "2026-11-29T16:46:00Z",
+      "lastSuccessAt": "2026-11-29T16:46:00Z",
+      "candidatesChecked": 49,
+      "status": "ok"
+    },
+    {
+      "id": "public-notices",
+      "label": "Saskatchewan Water Security Agency notices",
+      "checkedAt": "2026-11-29T16:46:00Z",
+      "lastSuccessAt": "2026-11-29T16:46:00Z",
+      "candidatesChecked": 10,
+      "status": "ok"
+    }
+  ],
+  "reports": []
+}

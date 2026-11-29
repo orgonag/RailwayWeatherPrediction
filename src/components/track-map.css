@@ -27,3 +27,5 @@
 
 .rwp-milepost-marker {background:white;border:1px solid #655035;border-radius:3px;color:#483519;text-align:center;font-size:11px;font-weight:700;line-height:22px;box-shadow:0 1px 3px #0003}
 .rwp-temperature-marker {background:#fff9ef;border:1.5px solid #a75b20;border-radius:6px;color:#673613;display:grid;place-items:center;height:28px!important;white-space:nowrap;font-weight:700;font-size:11px;box-shadow:0 1px 4px #263e4740}.rwp-temperature-marker:focus-visible{outline:3px solid #d29119;outline-offset:4px}
+
+.rwp-temperature-marker.is-forecast{background:#e9f4fb!important;border-color:#699fbb!important;color:#205d7e!important}

@@ -13,7 +13,7 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 
 ## Map and archive maintenance (October 2026)
 - User requested completing data/UI fundamentals before further deterministic-alert work.
-- Do not render generated weather samples as map dots, search results, or inferred track-click observations. Temperature is actual station readings only and is the default map mode. Internal chain samples (about 32 km plus endpoints) remain separately labelled in the forecast table. Actual temperature observations use original station coordinates/time/QC; never move a Watrous reading to Lanigan or spatially interpolate it.
+- Do not render generated weather samples as map dots, search results, or inferred track-click observations. Observed temperature is the default map mode. Explicitly labelled model forecasts may use those same station locations in Forecast mode and precipitation/wind playback; never present them as thermometer measurements. Internal chain samples (about 32 km plus endpoints) remain separately labelled in the forecast table. Actual temperature observations use original station coordinates/time/QC; never move a Watrous reading to Lanigan or spatially interpolate it.
 - The precipitation Period control sums complete hourly intervals for a user-visible start/end range; Rate is an instantaneous ECCC mm/h field. Point hourly amounts are mm ending at the displayed hour. SWE is water stored in snow, not a precipitation sum.
 - Weather playback waits for an exact completed frame; max two WMS layers (visible + requested), no speculative bulk tile prefetch. Weather bounds follow the railway plus a weather margin, including Alberta. Preserve Leaflet internal remove handlers. Opacity must not refetch images.
 - Static whole-mile references are CALCULATED, not physical surveyed posts. Upstream monotone calibration spans can contain impossible mileage jumps: validate every adjacent anchor pair and split/discard inconsistent spans. Do not change weather sample IDs while updating assets.
@@ -26,3 +26,16 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 
 - `gauge-catchments.geojson` contains official simplified display polygons matched by station ID (55/57 initially). `basins.geojson` retains the original two full-resolution analysis polygons; never substitute generalized display geometry into SWE calculation. New polygon sources contain no area attribute, so keep unknown areas null. Preserve polygon holes, overlap and missing IDs in the coverage manifest. Refresh with `scripts/refresh_gauge_catchments.py` after changing the gauge catalogue.
 - Terrain colour relief and mapped stream arrows come directly from NRCan WMS. No invented downhill arrows. NHN direction/network only renders below 1:175,000 scale (minimum app zoom 12); show the zoom-in hint. NHN is static and not maintained since 2022, not live runoff or a verified crossing route. Terrain and flow toggles must not affect forecast playback frames or load offscreen buffers.
+
+## Dashboard and temperature outlook (October 28, 2026)
+- Main callouts use short human labels. Keep source/QC/method explanations under Sources & details; retain dates, missing/stale status and observed/forecast labels. Coordinates remain in data/export, not dashboard text or report entry.
+- Outlook opens a named station with 3/7 CST-day high/low forecasts and an hourly curve. Open-Meteo outlooks live in `temperature-forecast.json`, separate from SWOB observations. Refresh with `scripts/refresh_temperature_forecast.py`; browser refreshes stale needed stations in batches of at most 10.
+- Eight forecast UTC days plus one past day cover seven full CST days and +168 hours. Daily high/low require all 24 hours; no missing-hour interpolation. Provider grid coordinates and requested station coordinates both remain in source data.
+- Forecast map temperatures, selected dashboard values and Along the line use the displayed completed raster time while the next image buffers. Temperature-only playback has no raster gate and spans 168h; precipitation/wind remain 72h. Radar and Observed retain actual station timestamps.
+- All human reading times and report inputs are CST. Date-only history records keep their source calendar date. Report inputs convert CST using -06:00; never merely relabel a UTC input.
+- Use `skills/dashboard-consistency/SKILL.md` for subsequent UI reviews; its checks cover the observed/forecast distinction and buffering gotchas.
+
+## Pages and the local report pilot
+
+- Use the public GitHub Pages URL for deployment verification. Check the public release identity, per-feed dates and published file checksums. A passing build alone does not establish publication.
+- Keep the Birch automated feed separate from user-entered reports saved in the browser. Preserve publication, first-seen, observation and first verified public display times. The source inventory is in docs/DATA-SOURCES.md. The replay rules and expansion criteria are in docs/RESEARCH.md.

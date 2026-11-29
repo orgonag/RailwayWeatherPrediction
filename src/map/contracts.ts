@@ -1,7 +1,7 @@
 import type { FeatureCollection } from 'geojson';
 import type { Gauge, Network, Sample, WeatherSnapshot } from '../types';
 
-export type Selection = {kind:'track';id:string}|{kind:'gauge';id:string}|{kind:'basin';id:string}|{kind:'asset';id:string}|{kind:'observation';id:string}|null;
+export type Selection = {kind:'place';id:string;lat:number;lon:number;subdivision:string}|{kind:'track';id:string}|{kind:'gauge';id:string}|{kind:'basin';id:string}|{kind:'asset';id:string}|{kind:'observation';id:string}|null;
 export type WeatherMode = 'precipitation'|'temperature'|'wind'|'none';
 export type PrecipitationMode = 'type'|'rate'|'accumulation';
 export interface LayerVisibility {gauges:boolean;basins:boolean;snowpack:boolean;assets:boolean;mileposts?:boolean;crossings?:boolean;stations?:boolean;culverts?:boolean;majorBasins?:boolean;observations?:boolean;terrain?:boolean;flow?:boolean}
@@ -38,6 +38,7 @@ export interface MapProps {
   assetVisibility?:LayerVisibility;majorBasins?:FeatureCollection|null;showMajorBasins?:boolean;
   weatherRequest?:number;
   onWeatherFrame?:(state:WeatherFrameState)=>void;onAsset?:(id:string)=>void;
+  temperatureForecasts?:Record<string,import('./temperature-outlook').TemperatureForecast>;temperatureAt?:Date;
   observations?:import('../types').TemperatureObservation[];showObservations?:boolean;onObservation?:(id:string)=>void;
   onGauge?:(station:string)=>void;onBasin?:(station:string)=>void;
   onTrackClick?:(chainId:string,lat:number,lon:number)=>void;

@@ -109,7 +109,7 @@ it('keeps disconnected rail chains independent and provides safe keyboard thermo
   map.eachLayer(layer=>{if(layer instanceof L.Polyline&&layer.options.pane==='rail')railLines.push(layer);});
   expect(railLines).toHaveLength(2);
   expect(railLines.map(line=>(line.getLatLngs() as L.LatLng[]).length)).toEqual([2,2]);
-  fireEvent.keyDown(screen.getByRole('button',{name:/Watrous.*observed 2.5.*2026-10-28T06:00:00Z/i}),{key:'Enter',keyCode:13,charCode:13});
+  fireEvent.keyDown(screen.getByRole('button',{name:/Watrous.*observed 2.5.*Oct 28, 12:00 a.m. CST/i}),{key:'Enter',keyCode:13,charCode:13});
   expect(onObservation).toHaveBeenCalledWith('station');
   expect(onSelect).not.toHaveBeenCalled();
   const gauge=screen.getByRole('button',{name:/Gauge 05MA011/});
@@ -196,7 +196,7 @@ it('loads published elevation only when enabled and requests stream arrows only 
  const image=document.querySelector<HTMLImageElement>('.leaflet-terrain-pane img');
  expect(new URL(image!.src).searchParams.get('layers')).toBe('cdem.color-shaded-relief');
  expect(document.querySelectorAll('.leaflet-drainage-pane img')).toHaveLength(0);
- expect(screen.getByText(/Zoom in to level 12/)).toBeTruthy();
+ expect(screen.getByText(/Zoom in to see stream direction/)).toBeTruthy();
  act(()=>{map.setZoom(12,{animate:false});});
  const arrows=document.querySelector<HTMLImageElement>('.leaflet-drainage-pane img');
  expect(new URL(arrows!.src).searchParams.get('layers')).toContain('flowdirection_1');
