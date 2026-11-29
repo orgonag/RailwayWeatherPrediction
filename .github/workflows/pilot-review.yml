@@ -21,7 +21,7 @@ jobs:
         run: python scripts/pilot_review.py --github "$GITHUB_REPOSITORY" > pilot-review.json
       - name: Show pilot coverage
         run: |
-          jq -r '"Verified public deployments: \(.deploymentsVerified). Distinct visible reports: \(.distinctVisibleReports)."' pilot-review.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"Verified public deployments: \(.deploymentsVerified). Independent scheduled deployments: \(.independentScheduledDeployments). Distinct visible reports: \(.distinctVisibleReports)."' pilot-review.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: pilot-review-${{ github.run_id }}-${{ github.run_attempt }}

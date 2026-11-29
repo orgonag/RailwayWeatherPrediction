@@ -79,6 +79,14 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(later['distinctSourceChecks'], {})
         self.assertIsNone(next(iter(later['reports'][report['id']].values()))['minutesFromCollectionToPublicCheck'])
 
+        variants = [dict(capture, runId=key, workflowEvent=event) for key, event in
+                    [('7-1','schedule'), ('7-2','schedule'), ('8-1','workflow_dispatch'), ('9-1','schedule')]]
+        scheduled = review(variants, datetime(2040, 3, 1, tzinfo=timezone.utc),
+                           datetime(2040, 3, 5, tzinfo=timezone.utc))
+        self.assertEqual(scheduled['deploymentsVerified'], 4)
+        self.assertEqual(scheduled['independentScheduledDeployments'], 2)
+        self.assertEqual([r['runId'] for r in scheduled['lastTwoScheduledChecks']], ['7', '9'])
+
 
 if __name__ == '__main__':
     unittest.main()
