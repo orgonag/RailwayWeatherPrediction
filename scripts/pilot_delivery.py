@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -63,6 +64,7 @@ def main():
     result = receipt(status, json.loads(social_data), args.release, args.run_id,
                      datetime.now(timezone.utc).isoformat())
     result['reportsFileSha256'] = checksum
+    result['workflowEvent'] = os.environ.get('GITHUB_EVENT_NAME')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
 

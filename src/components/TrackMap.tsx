@@ -267,8 +267,8 @@ export default function TrackMap(props:MapProps){
   useEffect(()=>{
     const m=map.current;if(!m)return;
     const selection=props.selection===undefined?{kind:'track' as const,id:props.selected}:props.selection,key=selection?`${selection.kind}:${selection.id}`:'';
-    const previous=lastSelection.current;lastSelection.current=key;
-    if(previous===null||previous===key||!selection)return;
+    if(!selection){lastSelection.current='';return;}
+    if(lastSelection.current===key)return;
     let point:L.LatLng|null=null;
     if(selection.kind==='track'){const sample=props.network.samples.find(s=>s.id===selection.id);if(sample)point=L.latLng(sample.lat,sample.lon);}
     if(selection.kind==='gauge'){const gauge=props.gauges?.find(g=>g.station===selection.id);if(gauge)point=L.latLng(gauge.lat,gauge.lon);}
@@ -278,7 +278,10 @@ export default function TrackMap(props:MapProps){
     }
     if(selection.kind==='asset'){const asset=props.network.assets.features.find(f=>f.properties.id===selection.id);if(asset){const bounds=L.geoJSON(asset).getBounds();if(bounds.isValid())point=bounds.getCenter();}}
     if(selection.kind==='observation'){const station=props.observations?.find(f=>f.id===selection.id);if(station)point=L.latLng(station.lat,station.lon);}
-    if(point&&!m.getBounds().pad(-.12).contains(point))m.panTo(point,{animate:false});
+    if(point){
+      lastSelection.current=key;
+      if(!m.getBounds().pad(-.12).contains(point))m.panTo(point,{animate:false});
+    }
   },[props.selection,props.selected,props.network,props.gauges,props.basins,props.majorBasins,props.observations]);
 
   return <div className="track-map-shell">

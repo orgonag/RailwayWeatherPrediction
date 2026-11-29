@@ -11,6 +11,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import hashlib
+from html.parser import HTMLParser
 import io
 import json
 import math
@@ -40,6 +41,7 @@ def fetch(url):
         if len(content) > 12_000_000:
             raise ValueError('Response exceeds bounded 12 MB acquisition budget')
         return content, {'url': url, 'sha256': hashlib.sha256(content).hexdigest(),
+                         'contentType': response.headers.get_content_type(), 'bytes': len(content),
                          'lastModified': response.headers.get('Last-Modified')}
 
 
@@ -134,14 +136,56 @@ def select_catalogue(federal, provincial, segments):
     return sorted(selected, key=lambda station: station['station'])
 
 
+def wsa_chart_url(catalogue_url, station):
+    """Use the first-party chart origin linked by WSA's current public watershed lists."""
+    legacy = f'https://www.wsask.ca/hydrographs/{station}-hrly.html'
+    return catalogue_url.replace('https://www.wsask.ca/', 'https://wsask.ca/', 1) if catalogue_url == legacy else catalogue_url
+
+
+class ChartDocument(HTMLParser):
+    """Read published HTML widget data without executing provider JavaScript."""
+
+    def __init__(self):
+        super().__init__()
+        self.widgets = []
+        self.parts = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'script' and (dict(attrs).get('type') or '').strip().lower() == 'application/json':
+            self.parts = []
+
+    def handle_data(self, data):
+        if self.parts is not None:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'script' and self.parts is not None:
+            self.widgets.append(''.join(self.parts))
+            self.parts = None
+
+
 def parse_wsa_hydrograph(html, station, now):
     """Only parse numeric dated data in the public JSON widget, never execute JS."""
     rows = {}; metadata = []
-    for text in re.findall(r'<script[^>]*type=[\"\']application/json[\"\'][^>]*>(.*?)</script>', html, re.S):
-        widget = json.loads(text).get('x', {})
+    document = ChartDocument()
+    document.feed(html)
+    document.close()
+    if not document.widgets:
+        title = re.search(r'<title[^>]*>(.*?)</title>', html, flags=re.I | re.S)
+        title = title.group(1).lower() if title else ''
+        if any(term in title for term in ('just a moment', 'access denied', 'attention required', 'verifying', 'checking your browser', 'security check', 'firewall')):
+            raise ValueError('Provider returned an access-check page instead of a public chart')
+        raise ValueError('Response contains no published HTML chart widget')
+    matched = False
+    for text in document.widgets:
+        obj = json.loads(text)
+        widget = obj.get('x') if isinstance(obj, dict) else None
+        if not isinstance(widget, dict):
+            continue
         attrs = widget.get('attrs', {})
         if station not in attrs.get('title', ''):
             continue
+        matched = True
         labels = attrs.get('labels', [])
         columns = widget.get('data', [])
         if len(labels) != 2 or len(columns) != 2 or len(columns[0]) != len(columns[1]):
@@ -167,8 +211,10 @@ def parse_wsa_hydrograph(html, station, now):
             row[qualifier] = 'Provisional WSA public hydrograph; individual quality flags not supplied'
         metadata.append({'title': attrs.get('title'), 'unitLabel': attrs.get('ylabel'), 'sourceScale': widget.get('scale'),
                          'method': 'Exact time and numeric values from public JSON widget; no chart digitization or daily aggregation'})
+    if not matched:
+        raise ValueError('Published chart did not identify the requested station')
     if not rows:
-        raise ValueError('No recognized dated numeric WSA hydrograph series')
+        raise ValueError('Station chart lacks a recognized, dated series with supported units')
     return [rows[time] for time in sorted(rows)], metadata
 
 
@@ -215,16 +261,22 @@ def acquire_station(station, now, current_only=False):
         history['sourceUrl'] = federal_url
     history['fetchedAt'] = now.isoformat().replace('+00:00', 'Z')
     if station.get('provider') == 'WSA' and station.get('provincialSourceUrl'):
+        url = wsa_chart_url(station['provincialSourceUrl'], station['station'])
+        check = {'url': url, 'checkedAt': history['fetchedAt']}
+        history['sourceMetadata']['provincialHydrographCheck'] = check
         try:
-            raw, provenance = fetch(station['provincialSourceUrl'])
+            raw, provenance = fetch(url)
+            check.update({k: provenance[k] for k in ('contentType', 'bytes', 'sha256') if k in provenance})
             observations, parsed = parse_wsa_hydrograph(raw.decode(), station['station'], now)
             history['observations'] = observations
             history['sourceMetadata']['provincialHydrograph'] = {**provenance, 'series': parsed, 'fetchedAt': history['fetchedAt']}
-            history['sourceUrl'] = station['provincialSourceUrl']
+            check['status'] = 'ok'
+            history['sourceUrl'] = url
             history['realtimeProvider'] = 'WSA'
             history['errors'] = [e for e in history['errors'] if not e.startswith('No current station observations')]
             history['errors'].append('WSA public hydrograph observations are provisional; individual quality flags and level datum are not supplied by this graph. Native published times retained.')
         except (OSError, ValueError) as error:
+            check.update(status='unavailable', reason=str(error))
             history['errors'].append(f'WSA public hydrograph unavailable: {error}')
     if previous:
         # Failed calls may retain dated observations, never relabelled as newly observed.
@@ -269,6 +321,9 @@ def acquire_station(station, now, current_only=False):
              'historyAvailableThrough': history['historyAvailableThrough'],
              'historyYears': sorted({int(r['date'][:4]) for r in history['daily']}),
              'levelQualifier': latest.get('levelQualifier'), 'dischargeQualifier': latest.get('dischargeQualifier')}
+    if 'provincialHydrographCheck' in history['sourceMetadata']:
+        check = history['sourceMetadata']['provincialHydrographCheck']
+        gauge['provincialCheck'] = {k: check[k] for k in ('status', 'checkedAt', 'url', 'reason') if k in check}
     gauge.pop('error', None)
     if not actual:
         gauge['error'] = 'No dated public observations available; historical data and official source remain separately accessible.'

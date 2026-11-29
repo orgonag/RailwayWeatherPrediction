@@ -43,6 +43,7 @@ def published_receipts(repository, start):
                     item = json.loads(archive.read(info))
                 if item['release'] != run['head_sha'] or item['runId'] != f'{run_id}-{label[2]}':
                     raise ValueError('Receipt does not belong to its deployment')
+                item['workflowEvent'] = run['event']
                 yield item
 
 
@@ -62,9 +63,13 @@ def review(receipts, start, end):
     checks = set()
     scans = Counter()
     first_public_check = {}
+    scheduled_runs = {}
     public_feed_states = defaultdict(Counter)
     for item in sorted(runs.values(), key=lambda row: stamp(row['verifiedPublicAt'])):
         observed = stamp(item['verifiedPublicAt'])
+        if item.get('workflowEvent') == 'schedule':
+            workflow_run = str(item['runId']).split('-')[0]
+            scheduled_runs.setdefault(workflow_run, item['verifiedPublicAt'])
         for source in item['sources']:
             key = (source['id'], source['checkedAt'])
             if source['checkedAt'] and start <= stamp(source['checkedAt']) < end and key not in checks:
@@ -89,6 +94,9 @@ def review(receipts, start, end):
     return {
         'startInclusive': start.isoformat(), 'endExclusive': end.isoformat(),
         'deploymentsVerified': len(runs), 'distinctSourceChecks': dict(sources),
+        'independentScheduledDeployments': len(scheduled_runs),
+        'lastTwoScheduledChecks': [{'runId': key, 'verifiedPublicAt': when}
+                                   for key, when in list(scheduled_runs.items())[-2:]],
         'feedEntriesExaminedAcrossChecks': dict(scans),
         'deploymentsByFeedState': dict(public_feed_states),
         'distinctVisibleReports': len(first_public_check), 'reports': first_public_check,

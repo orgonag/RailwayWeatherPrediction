@@ -17,7 +17,7 @@ import GaugeChart from './GaugeChart';
 import './selection-dashboard.css';
 
 interface Props {
-  federalForecasts?:CommunityForecast[];warnings?:WarningSnapshot|null;warningFailed?:boolean;pilotBasins?:FeatureCollection|null;
+  reportsFirst?:boolean;federalForecasts?:CommunityForecast[];warnings?:WarningSnapshot|null;warningFailed?:boolean;pilotBasins?:FeatureCollection|null;
   selection:Selection;network:Network;weather:WeatherSnapshot|null;basins:FeatureCollection|null;
   temperatureForecasts?:Record<string,TemperatureForecast>;onObservation?:(id:string)=>void;onForecastTime?:(date:Date)=>void;outlookLoading?:boolean;forecastView?:boolean;
   majorBasins?:FeatureCollection|null;observations?:TemperatureObservation[];rangeHours?:number;
@@ -176,8 +176,8 @@ function ObservationDetails({id,props}:{id:string;props:Props}){
 }
 
 export default function SelectionDashboard(props:Props){
-  const [expanded,setExpanded]=useState(Boolean(props.forecastView)),selection=props.selection;
-  useEffect(()=>{if(props.forecastView)setExpanded(true);},[props.forecastView]);
+  const [expanded,setExpanded]=useState(Boolean(props.reportsFirst||props.forecastView)),selection=props.selection;
+  useEffect(()=>{if(props.reportsFirst||props.forecastView)setExpanded(true);},[props.reportsFirst,props.forecastView]);
   if(!selection)return null;
   const sample=selection.kind==='track'?props.network.samples.find(item=>item.id===selection.id):undefined;
   const gauge=selection.kind==='gauge'?props.hydrology?.gauges.find(item=>item.station===selection.id)??props.gauges.find(item=>item.station===selection.id):undefined;
@@ -201,11 +201,12 @@ export default function SelectionDashboard(props:Props){
     </header>
     <button type="button" className="selection-expand" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded?'Collapse details':'Expand details'}<span aria-hidden="true">{expanded?'⌄':'⌃'}</span></button>
     <div className="selection-scroll">
+      {inPilot&&props.reportsFirst&&<LocalReports/>}
       {location&&<OfficialWarnings snapshot={props.warnings} failed={props.warningFailed} location={location} now={props.now}/>}
       {selection.kind==='basin'&&gaugeAtBasin&&<p className='selection-context'>Alerts apply at the named gauge.</p>}
       {selection.kind==='place'?null:selection.kind==='track'?(sample?<TrackDetails sample={sample} props={props}/>:<p className="selection-empty">Weather sample unavailable.</p>):selection.kind==='gauge'?<GaugeDetails station={selection.id} props={props}/>:selection.kind==='asset'?<AssetDetails id={selection.id} props={props}/>:selection.kind==='observation'?<ObservationDetails id={selection.id} props={props}/>:<BasinDetails station={selection.id} props={props}/>}
       {location&&<NearbyConditions federalForecasts={props.federalForecasts??[]} location={location} network={props.network} chainId={selection.kind==='place'?selection.id:sample?.chainId??asset?.properties.chainId} weather={props.weather} gauges={props.gauges} stations={props.observations??[]} showStation={selection.kind!=='observation'} showGauge={selection.kind!=='gauge'&&selection.kind!=='basin'} at={props.selectedAt} now={props.now} onGauge={props.onGauge} onStation={props.onObservation}/>}
-      {inPilot&&<LocalReports/>}
+      {inPilot&&!props.reportsFirst&&<LocalReports/>}
     </div>
   </div>;
 }
