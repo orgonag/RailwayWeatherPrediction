@@ -69,6 +69,9 @@ def request_json(endpoint, params, token=None):
 
 
 def source_url(value, source):
+    if source == 'facebook-public-link':
+        # Reviewed public group permalinks can be supplied independently of the Pages API.
+        source = 'facebook-pages'
     if not isinstance(value, str) or len(value) > 2048:
         return None
     parts = urlsplit(value)

@@ -1,7 +1,7 @@
 {
   "startAt": "2026-04-21T06:00:00Z",
   "endExclusive": "2026-04-22T06:00:00Z",
-  "checkedAt": "2026-11-30T02:24:26Z",
+  "checkedAt": "2026-11-30T02:39:07Z",
   "sources": [
     {
       "id": "x-search",
@@ -49,7 +49,7 @@
       "id": "reviewed-links",
       "label": "Reviewed public originals",
       "status": "ok",
-      "scanned": 4,
+      "scanned": 5,
       "detail": "Reviewed public permalinks on file; coverage is limited to those originals."
     }
   ],
@@ -74,7 +74,7 @@
       "publishedAt": "2026-04-21T21:03:20Z",
       "reason": "Regional news mentions Wynyard in a water outlook; review the original",
       "mentionedPlace": "Wynyard",
-      "firstSeenAt": "2026-11-30T02:24:26Z"
+      "firstSeenAt": "2026-11-30T02:39:07Z"
     }
   ],
   "reviewed": [
@@ -120,6 +120,20 @@
       "summary": "Spring runoff was flowing across municipal roads. Some flooded locations were unmarked. The notice identifies no individual road or railway crossing.",
       "reviewedAt": "2026-11-29",
       "evidenceMethod": "Read the notice image on the original public post and verified the native Facebook publication timestamp."
+    },
+    {
+      "sourceId": "facebook-public-link",
+      "sourceLabel": "Wynyard community group",
+      "sourceUrl": "https://www.facebook.com/groups/1348691099671468/posts/1640214797185762/",
+      "originalUrl": "https://www.facebook.com/groups/1348691099671468/posts/1640214797185762/",
+      "publishedAt": "2026-04-21T22:42:00Z",
+      "observedAt": null,
+      "location": "Wynyard",
+      "hazard": "Water pumping",
+      "scope": "regional",
+      "summary": "A resident reported that town crews had pumped water twice that day to keep it out of a garage. The source of the water and its connection to Birch Creek are unknown.",
+      "reviewedAt": "2026-11-29",
+      "evidenceMethod": "Read the original public group post and checked its native Facebook publication timestamp. The report identifies the town only."
     },
     {
       "sourceId": "facebook-pages",

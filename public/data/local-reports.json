@@ -1,47 +1,47 @@
 {
   "schemaVersion": 1,
   "pilot": "birch-elfros",
-  "checkedAt": "2026-11-30T02:25:03Z",
-  "lastSuccessAt": "2026-11-30T02:25:03Z",
+  "checkedAt": "2026-11-30T02:39:28Z",
+  "lastSuccessAt": "2026-11-30T02:39:28Z",
   "sources": [
     {
       "id": "regional-video",
       "label": "Regional Saskatchewan video",
-      "checkedAt": "2026-11-30T02:25:03Z",
-      "lastSuccessAt": "2026-11-30T02:25:03Z",
+      "checkedAt": "2026-11-30T02:39:28Z",
+      "lastSuccessAt": "2026-11-30T02:39:28Z",
       "candidatesChecked": 15,
       "status": "ok"
     },
     {
       "id": "community-posts",
       "label": "Saskatchewan community posts",
-      "checkedAt": "2026-11-30T02:25:03Z",
-      "lastSuccessAt": "2026-11-30T02:25:03Z",
+      "checkedAt": "2026-11-30T02:39:28Z",
+      "lastSuccessAt": "2026-11-30T02:39:28Z",
       "candidatesChecked": 104,
       "status": "ok"
     },
     {
       "id": "water-news",
       "label": "WaterPortal news relay",
-      "checkedAt": "2026-11-30T02:25:03Z",
-      "lastSuccessAt": "2026-11-30T02:25:03Z",
+      "checkedAt": "2026-11-30T02:39:28Z",
+      "lastSuccessAt": "2026-11-30T02:39:28Z",
       "candidatesChecked": 49,
       "status": "ok"
     },
     {
       "id": "public-notices",
       "label": "Saskatchewan Water Security Agency notices",
-      "checkedAt": "2026-11-30T02:25:03Z",
-      "lastSuccessAt": "2026-11-30T02:25:03Z",
+      "checkedAt": "2026-11-30T02:39:28Z",
+      "lastSuccessAt": "2026-11-30T02:39:28Z",
       "candidatesChecked": 10,
       "status": "ok"
     }
   ],
   "reports": [],
   "discovery": {
-    "startAt": "2026-11-23T02:25:03Z",
-    "endExclusive": "2026-11-30T02:25:03Z",
-    "checkedAt": "2026-11-30T02:25:03Z",
+    "startAt": "2026-11-23T02:39:28Z",
+    "endExclusive": "2026-11-30T02:39:28Z",
+    "checkedAt": "2026-11-30T02:39:28Z",
     "sources": [
       {
         "id": "x-search",
@@ -89,7 +89,7 @@
         "id": "reviewed-links",
         "label": "Reviewed public originals",
         "status": "ok",
-        "scanned": 4,
+        "scanned": 5,
         "detail": "Reviewed public permalinks on file; coverage is limited to those originals."
       }
     ],

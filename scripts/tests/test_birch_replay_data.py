@@ -71,9 +71,18 @@ class BirchReplayDataTest(unittest.TestCase):
         history = read('public/data/birch-april21-amplification.json')
         shares = history['shares']
         self.assertEqual(len(history['sources']), 4)
-        for hour, minute, expected in [(15, 31, 1), (16, 30, 4), (20, 2, 14), (22, 30, 32), (23, 59, 33)]:
+        reports = read('public/data/birch-april21-search.json')['reviewed']
+        # Each checkpoint counts every distinct publisher post and visible public copy.
+        # The separate canonical count folds in the duplicated Foam Lake caution.
+        checkpoints = [(15, 31, 1, 3, 1), (16, 30, 4, 7, 2), (16, 42, 4, 8, 3),
+                       (20, 2, 14, 19, 4), (22, 30, 32, 37, 4), (23, 59, 33, 38, 4)]
+        for hour, minute, expected_shares, expected_posts, expected_originals in checkpoints:
             cutoff = START + timedelta(hours=hour, minutes=minute)
-            self.assertEqual(sum(r['count'] for r in shares if instant(r['publishedAt']) <= cutoff), expected)
+            reached = [r for r in reports if instant(r['publishedAt']) <= cutoff]
+            copies = sum(r['count'] for r in shares if instant(r['publishedAt']) <= cutoff)
+            self.assertEqual(copies, expected_shares)
+            self.assertEqual(copies + len(reached), expected_posts)
+            self.assertEqual(len({r['originalUrl'] for r in reached}), expected_originals)
 
     def test_water_archive_contains_only_the_station_and_local_day(self):
         gauge = read('public/data/birch-april21-gauge.json')

@@ -155,7 +155,7 @@ export default function BirchSection() {
             <FlowChart readings={water} asOf={cutoff}/><a href={gauge.data.sourceUrl} target="_blank" rel="noreferrer">Provisional gauge readings ↗</a></div>}
           {isReplay && gauge.failed && <p>Gauge archive unavailable. <button onClick={gauge.retry}>Retry gauge</button></p>}
           <h3>{isReplay ? 'Public posts by this time' : 'Reviewed public posts'}</h3>
-          {!!reports.length && <p><strong>{reports.length+shareCount} verified public {reports.length+shareCount===1?'post':'posts'}</strong> · {originals} distinct {originals===1?'notice':'notices'}
+          {!!reports.length && <p><strong>{reports.length+shareCount} verified public {reports.length+shareCount===1?'post':'posts'}</strong> · {originals} underlying {originals===1?'report':'reports'}
             {shareCount>0 && <> · includes {shareCount} public {shareCount===1?'reshare':'reshares'} from share histories</>}</p>}
           {isReplay && amplification.failed && <p>Public share-history counts unavailable. <button onClick={amplification.retry}>Retry counts</button></p>}
           {search.failed && <p role="status">Search update unavailable. <button onClick={search.retry}>Retry search</button></p>}
