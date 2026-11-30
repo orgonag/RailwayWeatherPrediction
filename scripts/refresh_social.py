@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import socket
 import ssl
@@ -319,6 +320,10 @@ def main():
                                      "community-posts": lambda: bsky_items(get_bytes, now - WINDOW, community=True),
                                      "water-news": lambda: bsky_items(get_bytes, now - WINDOW),
                                      "public-notices": lambda: notice_items(get_bytes)})
+    from search_birch_social import discover, read_ledger
+
+    result["discovery"] = discover(now - WINDOW, now, now=now, env=os.environ, rows=read_ledger(),
+                                   previous=previous.get("discovery"))
     with NamedTemporaryFile("w", dir=OUTPUT.parent, delete=False) as target:
         json.dump(result, target, indent=2, ensure_ascii=False)
         target.write("\n")

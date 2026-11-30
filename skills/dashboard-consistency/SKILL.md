@@ -14,3 +14,5 @@ description: Review RWP weather dashboards, labels, time controls and observatio
 - Check a rail tap with a named station, the sampled track forecast, and a nearby gauge. Read warning status with an active, expired and unavailable source. In the Birch panel distinguish no matching reports from an unsuccessful source check. Check the dated release in Sources & feed status.
 
 - Tap a railway chain and check the named weather and water sources, their distances, original timestamps and the three 24-hour forecast windows. Test a missing gauge, an expired or cancelled official alert, a location outside the alert polygon and a stale warning feed. Birch pilot reports belong with their original source and the mapped gross basin. Open Sources & feed status on the phone.
+
+- On the Birch section page, test the upstream and crossing views, the minutes on either side of a known source publication, reshare counts, and the switch between replay and latest reports. The fixed archive must stay usable when optional social access is unavailable.

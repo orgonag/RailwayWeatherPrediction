@@ -1,0 +1,34 @@
+# Birch Creek rail crossing drainage
+
+The section covers calculated miles 99 to 100 of the Wynyard Subdivision on the Bredenbury–Wynyard rail chain. These are project display limits. The structure in the historical public inventory spans calculated MP 99.630–99.658. Its intersection with the federally mapped Birch Creek channel defines the outlet. The exact structure type, ownership and operating mileage require separate confirmation. [National Railway Network](https://open.canada.ca/data/en/dataset/ac26807e-a1e8-49fa-87bf-451175a859b8)
+
+The crossing catchment in `public/data/birch-section-drainage.geojson` is **701.15 km² of modelled upstream terrain**. The separate Water Survey of Canada gross gauge basin covers 1,137.33 km². The two mapped areas overlap by 663.28 km², covering **58.32% of the published gross gauge basin**. The GeoJSON field `grossGaugeCoveragePercent` uses the published gauge area as its denominator. This is a comparison of footprints, not a measure of predictive accuracy. The difference reflects two mapping methods and different outlets. Subtracting the two areas would not estimate the terrain between gauge and railway. Actual runoff can vary with wetland storage, ditches, culvert condition, frozen ground and connections during a particular event. [HydroSHEDS v2](https://www.hydrosheds.org/products/hydrosheds-v2) · [WSC basin methods](https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/HydrometricNetworkBasinPolygons/Read_me.pdf)
+
+## How the outlet and basin were checked
+
+1. Intersect the mapped NRWN structure with the named Birch Creek National Hydro Network flowline. The federal gauge projects about 20 m onto this same channel and about 202 m upstream along its mapped direction. The upstream overlay follows federal junction identifiers backwards from that crossing. It contains 629 connected reaches including the clipped piece of Birch Creek. Unknown-direction streams are omitted. The underlying 2017 NHN work unit covers only mapped channels. [Federal work unit 05MA000](https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/geobase_nhn_rhn/shp_en/05/nhn_rhn_05ma000_shp_en.zip) · [Gauge](https://wateroffice.ec.gc.ca/report/real_time_e.html?stn=05MA011)
+2. Sample the HydroSHEDS v2.0 flow-accumulation grid within 100 m of the intersection. Choose the nearest cell centre carrying at least half the maximum local accumulation to avoid snapping to tiny adjacent drains. The selected outlet is 17 m from the vector intersection. Run the same check at the gauge, which selects a distinct upstream cell 23 m from its marker. The 1-arcsecond grid has cells approximately 19 m east–west by 31 m north–south here. [Grid definitions](https://www.hydrosheds.org/downloads-core-data-v2)
+3. Trace all eight incoming drainage directions back from the outlet. Reject a trace that hits the extraction boundary, disagrees with the supplier's accumulated-cell count, or excludes the snapped gauge. All **1,177,616** traced cells agree with the independent accumulation grid. That checks internal consistency of the model. Field drainage conditions still need independent evidence.
+4. Polygonize the full mask and preserve topology. Map coordinates are longitude and latitude rounded to 7 decimal places. Compute area and overlap with the original gauge basin in EPSG:6933, an equal-area projection. Use the directed federal stream network as separate map evidence. Local reports must identify an event location for the flood to be assigned to this modelled area. Municipal notices with imprecise locations remain area notices. The shipped 5,251-vertex outline preserves the full cell footprint. A raster round trip matched every cell in the 13,562,640-cell processing window. Coordinate rounding moved the boundary by less than 0.006 m. Route a located report to review when its stated position uncertainty reaches the model boundary, with a minimum margin of one cell diagonal (37 m).
+5. The HydroSHEDS v2 Americas release came after the April 21, 2026 replay. The April replay uses current routing geometry to organize historical observations. It cannot establish actual April delivery, crossing impact, or that the v2 model was available then. [July release](https://newsletter.hydrosheds.org/archive/2026-07-09-newsletter)
+
+## How the municipal notice is located
+
+The April 21 notice describes the rural municipality. Its area layer uses the Statistics Canada 2025 Census Subdivision Boundary File. Select Saskatchewan rural municipality `4710041` (Elfros No. 307). The separately incorporated village of Elfros has a different identifier. The federal outline includes its interior hole. The published rural municipality overlaps the crossing model over 123.52 km², about 16.6% of its 742.95 km² mapped area. The notice does not identify where within that area roads were affected. [Federal boundary source and licence](https://open.canada.ca/data/en/dataset/08de9f4c-61f4-4b6d-8189-d17e3282d36d)
+
+To reproduce the overlay, request the 2025 layer's `/0/query` with `where=CSDUID='4710041'`, `outFields=CSDUID,CSDNAME,CSDTYPE,PRUID`, `outSR=4326`, `geometryPrecision=7` and `f=geojson`. The output `public/data/birch-report-area.geojson` uses the returned feature's unmodified geometry. Its `queryUrl` links to that exact single-feature query. [Statistics Canada municipal boundaries](https://geo.statcan.gc.ca/geo_wa/rest/services/2025/lcsd000a25s_e/MapServer/0)
+
+## Rebuild the public geometry
+
+These optional offline-build dependencies have no effect on the live app. From the repository root, use Python 3.13, an isolated virtual environment and the following commands. The two GeoTIFF extracts use bounded HTTP ranges from public cloud-optimized tiles. The code checks hashes of the grid values, georeferences and original federal archive.
+
+```sh
+python3.13 -m venv .cache/birch-gis
+.cache/birch-gis/bin/pip install rasterio==1.5.2 shapely==2.2.0 pyproj==3.8.0 pyshp==3.1.10 numpy==2.5.5
+.cache/birch-gis/bin/python research/birch/fetch_drainage_grids.py .cache/birch-gis/inputs
+curl -fL https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/geobase_nhn_rhn/shp_en/05/nhn_rhn_05ma000_shp_en.zip -o .cache/birch-gis/inputs/nhn.zip
+.cache/birch-gis/bin/python research/birch/build_section_drainage.py .cache/birch-gis/inputs .cache/birch-gis/inputs/nhn.zip
+.cache/birch-gis/bin/python -m unittest discover -s research/birch -p test_drainage_build.py
+```
+
+Contains modified HydroSHEDS v2 data under CC BY 4.0. Terrain routing, rail section assignment and clipping were performed for RailwayWeatherPrediction. Federal stream, rail and gauge data contain information licensed under the Open Government Licence – Canada. [HydroSHEDS attribution and data licence](https://www.hydrosheds.org/products/hydrosheds-v2) · [Lehner et al. (2022)](https://doi.org/10.1029/2022EO220167) · [Open Government Licence](https://open.canada.ca/en/open-government-licence-canada)

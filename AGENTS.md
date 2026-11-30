@@ -39,3 +39,8 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 
 - Use the public GitHub Pages URL for deployment verification. Check the public release identity, per-feed dates and published file checksums. A passing build alone does not establish publication.
 - Keep the Birch automated feed separate from user-entered reports saved in the browser. Preserve publication, first-seen, observation and first verified public display times. The source inventory is in docs/DATA-SOURCES.md. The replay rules and expansion criteria are in docs/RESEARCH.md.
+
+## Birch crossing and dated replay
+
+- The Birch section route is `#birch-section`. Review its [crossing geometry and rebuild procedure](research/birch/drainage-method.md) and [source intake rules](docs/BIRCH-SOCIAL-SEARCH.md) when changing routing or discovery. Preserve the original gauge basin used for SWE. The section footprint is a retrospective terrain model.
+- Filter replay observations, publications and shares at the selected Saskatchewan minute. Preserve a relay’s own publication time and canonical original, regional and municipal scope, missing receipt times, and unreviewed results. Live lookups use a separate rolling window.

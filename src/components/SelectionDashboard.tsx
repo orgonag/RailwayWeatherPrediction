@@ -1,3 +1,4 @@
+import {SECTION_HASH, sectionAsset} from '../map/birch-section';
 import { useEffect, useState } from 'react';
 import type { FeatureCollection } from 'geojson';
 import type { Gauge, Network, Sample, TemperatureObservation, WeatherSnapshot } from '../types';
@@ -202,6 +203,8 @@ export default function SelectionDashboard(props:Props){
     <button type="button" className="selection-expand" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded?'Collapse details':'Expand details'}<span aria-hidden="true">{expanded?'⌄':'⌃'}</span></button>
     <div className="selection-scroll">
       {inPilot&&props.reportsFirst&&<LocalReports/>}
+      {(inPilot || asset?.properties.id===sectionAsset || (selection.kind==='place' && selection.id==='ch_635fd1d3aa8f0e77')) &&
+        <p className="selection-context"><a href={SECTION_HASH}>Birch Creek section · drainage map and April 21 replay</a></p>}
       {location&&<OfficialWarnings snapshot={props.warnings} failed={props.warningFailed} location={location} now={props.now}/>}
       {selection.kind==='basin'&&gaugeAtBasin&&<p className='selection-context'>Alerts apply at the named gauge.</p>}
       {selection.kind==='place'?null:selection.kind==='track'?(sample?<TrackDetails sample={sample} props={props}/>:<p className="selection-empty">Weather sample unavailable.</p>):selection.kind==='gauge'?<GaugeDetails station={selection.id} props={props}/>:selection.kind==='asset'?<AssetDetails id={selection.id} props={props}/>:selection.kind==='observation'?<ObservationDetails id={selection.id} props={props}/>:<BasinDetails station={selection.id} props={props}/>}
