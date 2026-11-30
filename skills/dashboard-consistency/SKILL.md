@@ -20,3 +20,7 @@ description: Review RWP weather dashboards, labels, time controls and observatio
 - On the Armley page, select all four bridges on phone and desktop. Check the unresolved outlet and both Wednesday and Thursday presets. On May 3 the highway location should appear at 1:27 p.m. CST. Verify that its uncertainty can reach two drainage areas while the earlier municipal post stays local. The discharge chart must end at the selected time and display the water-level coverage supplied by the archive.
 
 - Open the section inspection watches from search and both study pages. On desktop and phone, verify the first qualifying public advisory, first social post and first local disruption against the source ledger. Check both sections at all three gauge thresholds. Switch to specific crossings and confirm the gauge direction and gain for each row. B4 stays in the Armley patrol area with its outlet and individual watch unresolved.
+
+
+- Start at the bare site URL on phone and desktop. Verify the rail line is centred, a thermometer and gauge open anchored popups, and More details opens the selected station. Check the track popup, forecast marker and official warning geography. Verify keyboard activation, readable units and original timestamps.
+- Change subdivisions and use Fit railway network. Exercise Weather summary and its map links, then return to the map. Open Washout studies independently and switch case and social source. A map visit should never request the historical comparison archive.

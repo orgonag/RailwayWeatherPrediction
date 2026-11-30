@@ -100,7 +100,7 @@ export default function BirchSection({mode}: {mode:keyof typeof searchFiles}) {
   }, [playing,isReplay,minute,milestones]);
   function seek(m: number) {setPlaying(false); setMinute(m);}
   return <main className="birch-page">
-    <div className="birch-wrap"><nav className="birch-nav"><a href="#"><ArrowLeft size={16}/> Railway map</a>
+    <div className="birch-wrap"><nav className="birch-nav"><a href="#washout-studies"><ArrowLeft size={16}/> Washout studies</a><a href="#map">Railway map</a>
       <a href="#compare-crossings">Section inspection watches <ArrowUpRight size={14}/></a>
       <a href="#birch-reports">Local feeds <ArrowUpRight size={14}/></a></nav>
       <header className="birch-title"><div><p className="birch-kicker"><Route size={16}/> Wynyard Subdivision · calculated miles 99–100</p>

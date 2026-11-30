@@ -37,7 +37,7 @@ export function useOfficialWarnings(){
   return {snapshot,failed};
 }
 
-export function OfficialWarnings({snapshot,failed,location,now}:{snapshot?:WarningSnapshot|null;failed?:boolean;location:Location;now:Date}){
+export function OfficialWarnings({snapshot,failed,location,now=new Date()}:{snapshot?:WarningSnapshot|null;failed?:boolean;location:Location;now?:Date}){
   const inside=snapshot?warningsAt(snapshot,location,now):null;
   const age=snapshot?now.getTime()-Date.parse(snapshot.fetchedAt):Infinity;
   const recent=!failed && age>=0 && age<=warningIntervalMs;

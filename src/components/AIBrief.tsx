@@ -5,7 +5,7 @@ import { createEvidenceSnapshot, type EvidenceSnapshot, type ModelAssessment } f
 import { download } from './Observations';
 
 type SavedAssessment=ModelAssessment&{evidence:EvidenceSnapshot};
-export default function AIBrief({context}:{context:Record<string,unknown>}) {
+export default function AIBrief({context,archive=false}:{context:Record<string,unknown>;archive?:boolean}) {
   const evidence=useMemo(()=>createEvidenceSnapshot(context),[context]);
   // A clock tick alone does not change the observations being assessed.
   const evidenceContent=JSON.stringify({...context,generatedAt:null});
@@ -37,22 +37,22 @@ export default function AIBrief({context}:{context:Record<string,unknown>}) {
     } finally{clearTimeout(timer);setBusy(false);}
   }
   return <div className="ai-view">
-    <div className="section-heading"><div><h2>AI briefing</h2><p className="muted">Review weather, gauges and field reports together.</p></div><span className={`pill ${endpoint?'':'amber'}`}>{endpoint?'AI available':'AI not connected'}</span></div>
+    <div className="section-heading"><div><h2>{archive?'Case assessment':'AI briefing'}</h2><p className="muted">{archive?'A model can summarize the selected archived post, its geographic match and what remains uncertain.':'Review weather, gauges and field reports together.'}</p></div><span className={`pill ${endpoint?'':'amber'}`}>{endpoint?'Gateway configured':'AI not connected'}</span></div>
     <div className="ai-grid">
       <section className="panel"><span className="eyebrow">EVIDENCE PACKAGE</span><h3>What the model receives</h3>
-        <div className="evidence-checks">{['Selected subdivision and sample identities','Available route hourly forecasts and acquisition times','Gauge values, datums and observation times where supplied','Explicit scenario assumptions and prototype cues','Original report links, event/publication times and verification','Missing baselines, source gaps and known limits'].map(t=><div key={t}><Check size={16}/>{t}</div>)}</div>
+        <div className="evidence-checks">{(archive?['Selected public post and publication time','Original source and reviewed summary','Drainage match and track section','Historical timing limits']:['Selected subdivision and sample identities','Available route hourly forecasts and acquisition times','Gauge values, datums and observation times where supplied','Explicit scenario assumptions and prototype cues','Original report links, event/publication times and verification','Missing baselines, source gaps and known limits']).map(t=><div key={t}><Check size={16}/>{t}</div>)}</div>
         <div className="button-row"><button className="button" onClick={copy}>{copied?<Check size={16}/>:<Copy size={16}/>} {copied?'Copied':'Copy AI prompt'}</button><button className="button secondary" onClick={()=>download('rwp-evidence.json',JSON.stringify(evidence,null,2))}><Download size={16}/>Download evidence</button></div>
         <details><summary>Inspect the full prompt and evidence</summary><pre className="evidence-json">{prompt}</pre></details>
       </section>
       <section className="panel ai-output"><span className="eyebrow">MODEL ASSESSMENT</span><h3>{endpoint?'Generate an evidence assessment':'Connect a reasoning model'}</h3>
         <p>{endpoint?'Assessment may take several minutes and uses AI credits.':'AI is not connected. You can copy the prompt or download the evidence.'}</p>
         <a href={`${import.meta.env.BASE_URL}docs/AI.md`} className="source-link" target="_blank" rel="noreferrer">Model connection and secure key setup <ArrowUpRight size={13}/></a>
-        {endpoint&&<label className="check-label"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Send this inspected evidence, including my added reports, to the configured AI service.</label>}
+        {endpoint&&<label className="check-label"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>{archive?'Send this archived evidence to the configured AI service.':'Send this inspected evidence, including my added reports, to the configured AI service.'}</label>}
         <button className="button" disabled={!endpoint||!consent||busy} onClick={generate}><Sparkles size={16}/>{busy?'Assessing the evidence…':'Generate AI assessment'}<ArrowUpRight size={15}/></button>
         {error&&<p className="error" role="alert">{error}</p>}
         {result&&<div className="generated-brief"><span className="pill amber">AI-generated · review the cited evidence</span><p className="note">Model: {result.metadata.model} · reasoning: {result.metadata.reasoningEffort??'not supplied'}<br/>Evidence as of: {result.metadata.evidenceAsOf??'unknown'}<br/>Generated: {result.metadata.generatedAt}</p>{!resultIsCurrent&&<p className="error" role="status">This assessment used an earlier or different evidence package. Generate again for the current selection.</p>}<div>{result.text}</div><details><summary>Assessment provenance</summary><pre className="evidence-json">{JSON.stringify(result.metadata,null,2)}</pre></details><button className="text-button" onClick={()=>download('rwp-ai-assessment.json',JSON.stringify(result,null,2))}>Download assessment and its evidence</button></div>}
       </section>
     </div>
-    <details className="panel-details"><summary>Technical details</summary><p>The versioned JSON can support future seasonal-baseline research and a separately trained model through the shared assessment interface. No statistical model is connected now. Training requires historical records and verified outcomes; an AI assessment is not a ground-truth label.</p><a href={`${import.meta.env.BASE_URL}docs/MODEL-EXTENSIONS.md`} className="source-link" target="_blank" rel="noreferrer">Statistical model extension guide <ArrowUpRight size={13}/></a></details>
+    {!archive && <details className="panel-details"><summary>Technical details</summary><p>The versioned JSON can support future seasonal-baseline research and a separately trained model through the shared assessment interface. No statistical model is connected now. Training requires historical records and verified outcomes; an AI assessment is not a ground-truth label.</p><a href={`${import.meta.env.BASE_URL}docs/MODEL-EXTENSIONS.md`} className="source-link" target="_blank" rel="noreferrer">Statistical model extension guide <ArrowUpRight size={13}/></a></details>}
   </div>;
 }

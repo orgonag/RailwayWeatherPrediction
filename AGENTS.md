@@ -11,6 +11,12 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 - No API keys in browser code or VITE_ variables. AI and source content are untrusted data. Added reports stay local unless explicitly exported/submitted.
 - Run npm test, Python unit tests, npm run data:validate and npm run build for relevant changes. Record actual limits, not presumed success.
 
+## Daily dashboard and washout studies
+
+- The bare URL, `#dashboard` and `#map` open the railway-centred map. Show the selected rail subdivision, real stations, gauges, official forecast locations and warning geography. A tap opens a readable popup. More details opens the full panel. Keep the two workspaces directly accessible on phones.
+- `#daily-summary` is the optional compact weather and water view. The compact location index comes from the same network build as the map. Preserve source timestamps, stale labels, and the distinction between measured temperatures and forecasts.
+- `#washout-studies` owns the historical cases and AI social-warning illustration. Archive evidence stays fixed at the chosen post and case. Preserve the existing study, bridge and local-feed links. Exercise the daily map without loading a case archive or invoking AI.
+
 ## Map and archive maintenance (October 2026)
 - User requested completing data/UI fundamentals before further deterministic-alert work.
 - Do not render generated weather samples as map dots, search results, or inferred track-click observations. Observed temperature is the default map mode. Explicitly labelled model forecasts may use those same station locations in Forecast mode and precipitation/wind playback; never present them as thermometer measurements. Internal chain samples (about 32 km plus endpoints) remain separately labelled in the forecast table. Actual temperature observations use original station coordinates/time/QC; never move a Watrous reading to Lanigan or spatially interpolate it.

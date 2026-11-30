@@ -258,7 +258,7 @@ export default function CrossingComparison() {
   const hasSections=results.some(r=>r.site.sectionWatch);
   const sectionView=hasSections && view==='section';
   return <main className="birch-page comparison-page"><div className="birch-wrap">
-    <nav className="birch-nav" aria-label="Map navigation"><a href="#"><ArrowLeft size={16}/> Railway map</a></nav>
+    <nav className="birch-nav" aria-label="Map navigation"><a href="#washout-studies"><ArrowLeft size={16}/> Washout studies</a><a href="#map">Railway map</a></nav>
     <header className="birch-title"><div><p className="birch-kicker">Spring 2026 · Saskatchewan CST</p>
       <h1>Birch Creek and Armley</h1>
       <p>When did public reports and river flows first give a reason to inspect each track section?</p>

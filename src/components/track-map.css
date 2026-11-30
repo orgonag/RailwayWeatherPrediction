@@ -29,3 +29,13 @@
 .rwp-temperature-marker {background:#fff9ef;border:1.5px solid #a75b20;border-radius:6px;color:#673613;display:grid;place-items:center;height:28px!important;white-space:nowrap;font-weight:700;font-size:11px;box-shadow:0 1px 4px #263e4740}.rwp-temperature-marker:focus-visible{outline:3px solid #d29119;outline-offset:4px}
 
 .rwp-temperature-marker.is-forecast{background:#e9f4fb!important;border-color:#699fbb!important;color:#205d7e!important}
+.track-map-shell .rwp-feature-popup .leaflet-popup-content-wrapper {background:#fcfdf8;color:#1e3b34;border:1px solid #bacfc2;border-radius:10px;box-shadow:0 5px 24px #173c332e}
+.track-map-shell .rwp-feature-popup .leaflet-popup-tip {background:#fcfdf8}
+.track-map-shell .rwp-feature-popup .leaflet-popup-content {margin:14px 21px 13px 15px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.track-map-shell .rwp-feature-popup h3 {font:700 17px/1.22 'DM Sans',system-ui,sans-serif;color:#153d33;margin:4px 0 8px}
+.track-map-shell .rwp-feature-popup p {margin:3px 0;color:#334f45}
+.track-map-shell .rwp-feature-popup .rwp-popup-category {font-size:12px;font-weight:650;color:#537164}
+.track-map-shell .rwp-feature-popup button {min-height:36px;color:#fff;background:#1b584a;border:0;border-radius:6px;padding:6px 12px;margin:7px 0 0;font:650 14px/1.3 system-ui}
+.track-map-shell .rwp-feature-popup .leaflet-popup-close-button {width:29px;height:29px;font-size:21px;color:#35594e}
+.track-map-shell .rwp-popup-content:focus {outline:none}
+.track-map-shell .rwp-feature-popup button:focus-visible {outline:3px solid #a7631a;outline-offset:2px}

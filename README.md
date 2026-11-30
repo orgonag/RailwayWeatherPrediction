@@ -1,18 +1,12 @@
 # RailwayWeatherPrediction · RWP
 
-A map-first railway weather workspace for **Hardisty → Wilkie → Sutherland → Wynyard → Bredenbury** and connected branches.
+The daily weather and water dashboard opens as an interactive railway map. It starts on the Wynyard Subdivision and remembers the subdivision you select on this device. On a phone the first view centres on a rail location in that subdivision. Choose **Fit railway network** for the whole corridor. [Open the daily map](https://orgonag.github.io/RailwayWeatherPrediction/)
 
-**[Open the live railway map](https://orgonag.github.io/RailwayWeatherPrediction/)** on a phone or desktop. Tap the railway to see the nearest named station, the forecast for the sampled track and nearby water readings. To open the gauge and reports in one tap, bookmark the [Birch Creek pilot near Elfros](https://orgonag.github.io/RailwayWeatherPrediction/#birch-reports).
+- **Check conditions.** Tap a thermometer for a measured temperature, a water gauge for level and flow, or a community forecast marker for the local outlook. Select an official warning area to read its bulletin. Each popup identifies the place and source time. Tap the railway for weather along that section, then open more details when needed.
+- **Scan one location.** Open **Weather summary** on the map for the nearby station and gauge, official alerts and the next 24 hours. The subdivision and rail location selectors let you return to a familiar point. [Weather summary](https://orgonag.github.io/RailwayWeatherPrediction/#daily-summary)
+- **Explore known cases.** **Washout studies** contains the Birch Creek and Armley spring 2026 replays, the gauge and social comparison, and the AI social-warning prototype. Select a case and a Facebook or X report to see its publication time, drainage match and track section. The reviewed illustration works without a model connection. [Washout studies](https://orgonag.github.io/RailwayWeatherPrediction/#washout-studies)
 
-[Open the Birch Creek track section and April 21, 2026 replay](https://orgonag.github.io/RailwayWeatherPrediction/#birch-section). Select a time to see public notices, reshares and provisional gauge readings that predate it. Switch between the modelled drainage area and the crossing, or view the latest reviewed reports.
-
-[Explore the April 15–21 Elfros search](https://orgonag.github.io/RailwayWeatherPrediction/#birch-week). The weekly search dates each public Facebook or X post and links back to the original.
-
-North of Tisdale, select one of four Armley bridge candidates to see its drainage evidence. Move the replay clock from April 28 through May 7, 2026 to see which reports had been published and how the Carrot River gauge was changing. [Open the Armley bridge replay](https://orgonag.github.io/RailwayWeatherPrediction/#armley-section)
-
-See when a public water advisory or a local flooding report would have given the railway a reason to inspect the Birch Creek and Armley track sections, even without a gauge. Compare those times with gauge readings, or switch to the evidence for individual crossings. [Compare section inspection watches](https://orgonag.github.io/RailwayWeatherPrediction/#compare-crossings)
-
-**Source:** https://github.com/orgonag/RailwayWeatherPrediction
+The individual research views remain directly accessible. [Birch Creek replay](https://orgonag.github.io/RailwayWeatherPrediction/#birch-section) · [Elfros post search](https://orgonag.github.io/RailwayWeatherPrediction/#birch-week) · [Armley replay](https://orgonag.github.io/RailwayWeatherPrediction/#armley-section) · [Compare inspection watches](https://orgonag.github.io/RailwayWeatherPrediction/#compare-crossings)
 
 ## What works
 

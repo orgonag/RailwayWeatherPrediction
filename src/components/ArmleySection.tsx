@@ -119,7 +119,7 @@ export default function ArmleySection({initialBridgeId}:{initialBridgeId?:string
   });
 
   return <main className="birch-page armley-page"><div className="birch-wrap">
-    <nav className="birch-nav"><a href="#"><ArrowLeft size={16}/> Railway map</a>
+    <nav className="birch-nav"><a href="#washout-studies"><ArrowLeft size={16}/> Washout studies</a><a href="#map">Railway map</a>
       <a href="#compare-crossings">Section inspection watches <ArrowUpRight size={14}/></a>
       <a href="#birch-week">Elfros week replay <ArrowUpRight size={14}/></a></nav>
     <header className="birch-title"><div><p className="birch-kicker"><Route size={16}/> Tisdale Subdivision · spring 2026</p>

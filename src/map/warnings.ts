@@ -40,9 +40,7 @@ export function isWarningSnapshot(value:unknown):value is WarningSnapshot {
 
 const ended=(p:AlertFields)=>/ended|cancelled|canceled|rescind|terminat|expired/i.test(p.status_en);
 
-export function warningsAt(snapshot:WarningSnapshot,location:Location,now:Date):OfficialAlert[]|null {
-  const [w,s,e,n]=snapshot.bounds;
-  if(location.lat<s || location.lat>n || location.lon<w || location.lon>e)return null;
+export function activeWarnings(snapshot:WarningSnapshot,now:Date):OfficialAlert[] {
   // Match revisions before geography and expiry so a cancellation suppresses the old polygon.
   const latest=new Map<string,OfficialAlert>();
   for(const alert of snapshot.alerts){
@@ -53,8 +51,13 @@ export function warningsAt(snapshot:WarningSnapshot,location:Location,now:Date):
     if(!previous || issued>Date.parse(previous.properties.publication_datetime)
       || (issued===Date.parse(previous.properties.publication_datetime) && ended(p)))latest.set(key,alert);
   }
-  return [...latest.values()].filter(a=>!ended(a.properties) && now.getTime()<Date.parse(a.properties.expiration_datetime)
-    && containsLocation(a.geometry,location));
+  return [...latest.values()].filter(a=>!ended(a.properties) && now.getTime()<Date.parse(a.properties.expiration_datetime));
+}
+
+export function warningsAt(snapshot:WarningSnapshot,location:Location,now:Date):OfficialAlert[]|null {
+  const [w,s,e,n]=snapshot.bounds;
+  if(location.lat<s || location.lat>n || location.lon<w || location.lon>e)return null;
+  return activeWarnings(snapshot,now).filter(alert=>containsLocation(alert.geometry,location));
 }
 
 export async function currentWarnings(signal:AbortSignal):Promise<WarningSnapshot>{
