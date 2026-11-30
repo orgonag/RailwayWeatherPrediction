@@ -89,8 +89,14 @@ export default function BirchSection() {
   const noon = water.find(r => Date.parse(r.at) === SECTION_START + 12*3_600_000);
   const comparison = noon && latest && noon!==latest && noon.flow!==null ? noon : before;
   const withArea = reports.some((r,i) => classes[i]==='area' && r.areaId===ELFROS_AREA);
-  const milestones = useMemo(() => Array.from(new Set([0,12*60,...(search.data?.reviewed ?? []).map(r => Math.ceil((Date.parse(r.publishedAt)-SECTION_START)/60000)),
-    23*60+59])).filter(n=>n>=0 && n<=1439).sort((a,b)=>a-b), [search.data]);
+  const milestones = useMemo(() => {
+    const publicationTimes = [
+      ...(search.data?.reviewed ?? []).map(r => r.publishedAt),
+      ...(amplification.data?.shares ?? []).filter(s => s.context).map(s => s.publishedAt),
+    ];
+    const minutes = publicationTimes.map(time => Math.ceil((Date.parse(time)-SECTION_START)/60000));
+    return [...new Set([0,12*60,22*60+30,1439,...minutes])].filter(n=>n>=0 && n<=1439).sort((a,b)=>a-b);
+  }, [search.data,amplification.data]);
   useEffect(() => {
     if (!playing || !isReplay) return;
     if (minute >= 1439) {setPlaying(false); return;}
@@ -161,17 +167,22 @@ export default function BirchSection() {
           {search.failed && <p role="status">Search update unavailable. <button onClick={search.retry}>Retry search</button></p>}
           {!isReplay && search.data && <p>Last checked {timeLabel(search.data.checkedAt)} CST{Date.now()-Date.parse(search.data.checkedAt)>6*3_600_000?' · overdue':''}.</p>}
           {search.data && !reports.length && <p>No dated original in the reviewed set for this window.</p>}
-          {reports.map((r,i)=><article className="birch-post" key={r.sourceUrl}>
+          {reports.map((r,i)=>{
+            const publisherShares = shares.filter(s=>s.originalUrl===r.sourceUrl);
+            return <article className="birch-post" key={r.sourceUrl}>
             <div><strong>{r.sourceLabel || r.location}</strong><span className={'birch-route '+classes[i]}>{routingLabels[classes[i]]}</span></div>
             <small>Published {isReplay ? sectionClock(r.publishedAt) : timeLabel(r.publishedAt)} CST</small>
             <p>{r.summary}</p><a href={r.sourceUrl} target="_blank" rel="noreferrer">{r.sourceUrl===r.originalUrl ? 'Original post' : 'Publisher’s share'} ↗</a>
             {r.sourceUrl!==r.originalUrl && <> · <a href={r.originalUrl} target="_blank" rel="noreferrer">Same underlying notice ↗</a></>}
-            {shares.some(s=>s.originalUrl===r.sourceUrl) && <details className="birch-shares">
-              <summary>Public reshares by this time ({shares.filter(s=>s.originalUrl===r.sourceUrl).reduce((n,s)=>n+s.count,0)})</summary>
-              <p>{shares.filter(s=>s.originalUrl===r.sourceUrl).map(s=>sectionClock(s.publishedAt)+(s.count>1?' × '+s.count:'')).join(' · ')} CST</p>
+            {publisherShares.filter(s=>s.context).map(s=><p key={s.publishedAt}>
+              <strong>{sectionClock(s.publishedAt)} CST · Public reshare</strong><br/>{s.context}
+            </p>)}
+            {!!publisherShares.length && <details className="birch-shares">
+              <summary>Public reshares by this time ({publisherShares.reduce((n,s)=>n+s.count,0)})</summary>
+              <p>{publisherShares.map(s=>sectionClock(s.publishedAt)+(s.count>1?' × '+s.count:'')).join(' · ')} CST</p>
               <small>Verified in this publisher’s public share history. Each copy links back to the same underlying notice.</small>
             </details>}
-          </article>)}
+          </article>;})}
           {isReplay && <p className="birch-note">Counts cover the public posts we could verify. Replay uses publication and measurement times. Historical app receipt times are unknown. Drainage uses mapping available today.</p>}
           <p><a href="#field-report">Save a public link for review on this device ↗</a></p>
           {search.data && <SearchCoverage data={search.data} asOf={cutoff}/>}

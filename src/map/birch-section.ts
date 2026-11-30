@@ -20,7 +20,7 @@ export type Reviewed = {
 };
 export type Coverage = { id: string; label: string; status: string; detail: string; scanned: number | null };
 export type Candidate = { sourceId: string; sourceUrl: string; publishedAt: string; firstSeenAt: string; reason: string };
-export type ShareGroup = { originalUrl: string; publishedAt: string; count: number };
+export type ShareGroup = { originalUrl: string; publishedAt: string; count: number; context?: string };
 export type Amplification = {
   date: string; sources: {originalUrl:string; sourceLabel:string; reviewedAt:string; method:string}[]; shares: ShareGroup[];
 };
@@ -29,6 +29,7 @@ export function readAmplification(value: unknown): Amplification | null {
   if (a?.date !== '2026-04-21' || !Array.isArray(a.sources) || !Array.isArray(a.shares)) return null;
   const urls = new Set(a.sources.filter(s => s && safePublicUrl(s.originalUrl)).map(s=>s.originalUrl));
   if (urls.size !== a.sources.length || !a.shares.every(s => s && urls.has(s.originalUrl)
+    && (s.context === undefined || (typeof s.context === 'string' && s.context.trim().length > 0))
     && Number.isInteger(s.count) && s.count>0 && Date.parse(s.publishedAt)>=SECTION_START && Date.parse(s.publishedAt)<SECTION_START+SECTION_DAY)) return null;
   return a;
 }
