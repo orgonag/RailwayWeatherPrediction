@@ -19,6 +19,8 @@ The April 21 replay contains five publisher or community posts and 33 verified p
 
 In the earlier screening, original post dates remained the central gap. One public Highway 16 deep-water post was dated **June 30, 2026** using publication metadata and was excluded from the April window. Other Facebook leads have unresolved dates, locations outside the gross basin, or insufficient original content. Public search coverage was incomplete; this does not establish that no earlier posts existed.
 
+Saskatchewan Highway Hotline published a road-edge washout photo on April 22 at 3:00 p.m. CST. The caption identifies no specific road or community, and the image gives no identifiable railway landmark. Its April 21, 4:00 p.m. advisory concerned wind, freezing rain and snow. Both are visible in the replay’s search notes, outside the historical local flood counts. [April 22 public photograph](https://www.facebook.com/photo/?fbid=1408769087959228&set=a.253102363525912) · [April 21 public advisory](https://www.facebook.com/SaskatchewanHighwayHotline/posts/pfbid02G9ASV3UfHpeatuTV2YUHdNS2BuMiP6xWMoEEqYhSj3ewTmcTQzFFSu36mk3rCiNcl)
+
 Official April 17/18 warnings provide regional context but do not substitute for the requested original resident-post investigation. See `research/birch/` for evidence screening, leads, publication metadata and the event timeline.
 
 ## Tisdale / Armley

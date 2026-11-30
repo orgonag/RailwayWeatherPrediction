@@ -187,10 +187,12 @@ export default function BirchSection() {
           <p><a href="#field-report">Save a public link for review on this device ↗</a></p>
           {search.data && <SearchCoverage data={search.data} asOf={cutoff}/>}
           {isReplay && <details className="birch-coverage"><summary>Highway 16 photo and search limits</summary>
-            <p>The April 21 Elfros notice named no road. The municipality published a separate photo of flooding on Highway 16 east of Highway 35 on June 30. We could not verify an April 21 original showing water beside the railway.</p>
+            <p>The April 21 Elfros notice named no road. We could not verify an April 21 original showing water beside the railway.</p>
+            <p>The Saskatchewan Highway Hotline posted a washout photo April 22 at 3:00 p.m. CST. Water was eroding a road edge. The caption gives no location and the railway cannot be identified in the image. <a href="https://www.facebook.com/photo/?fbid=1408769087959228&amp;set=a.253102363525912" target="_blank" rel="noreferrer">April 22 Highway Hotline photo ↗</a></p>
+            <p>The Hotline’s 4:00 p.m. April 21 post warned of wind, freezing rain and snow across the province. <a href="https://www.facebook.com/SaskatchewanHighwayHotline/posts/pfbid02G9ASV3UfHpeatuTV2YUHdNS2BuMiP6xWMoEEqYhSj3ewTmcTQzFFSu36mk3rCiNcl" target="_blank" rel="noreferrer">April 21 weather advisory ↗</a></p>
+            <p>The municipality identified a separate June 30 photo as Highway 16 east of Highway 35. <a href="https://www.facebook.com/permalink.php?story_fbid=pfbid02XzGvjTgpcGH1Q3usJJ2q4WqCMDvLCpYnLQ13R89C1Cgae4hKTh4afzTa39pJeWF8l&id=100076425725712" target="_blank" rel="noreferrer">June 30 municipal photo ↗</a></p>
             <p>Share totals include only publicly visible, dated copies found in the publishers’ share histories. Additional posts may have been private, removed or missed by search.</p>
             <p><a href="https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/share-history.md" target="_blank" rel="noreferrer">How the public shares were counted ↗</a></p>
-            <a href="https://www.facebook.com/permalink.php?story_fbid=pfbid02XzGvjTgpcGH1Q3usJJ2q4WqCMDvLCpYnLQ13R89C1Cgae4hKTh4afzTa39pJeWF8l&id=100076425725712" target="_blank" rel="noreferrer">June 30 municipal photo ↗</a>
           </details>}
         </section>
       </div>
