@@ -114,13 +114,13 @@ export default function ArmleySection({initialBridgeId}:{initialBridgeId?:string
   const boundaryNote=geometry.data && firstNear>=0 ? boundaryExplanation(reports[firstNear],geometry.data,crossings) : '';
   const publications=(['social','bulletin','news'] as const).map(kind=>{
     const count=reports.filter(r=>r.kind===kind).length;
-    const unit={social:'community post',bulletin:'agency bulletin',news:'news article'}[kind];
+    const unit={social:'social post',bulletin:'agency bulletin',news:'news article'}[kind];
     return count+' '+unit+(count===1?'':'s');
   });
 
   return <main className="birch-page armley-page"><div className="birch-wrap">
     <nav className="birch-nav"><a href="#"><ArrowLeft size={16}/> Railway map</a>
-      <a href="#compare-crossings">Compare warnings <ArrowUpRight size={14}/></a>
+      <a href="#compare-crossings">Section inspection watches <ArrowUpRight size={14}/></a>
       <a href="#birch-week">Elfros week replay <ArrowUpRight size={14}/></a></nav>
     <header className="birch-title"><div><p className="birch-kicker"><Route size={16}/> Tisdale Subdivision · spring 2026</p>
       <h1>Armley bridge replay</h1><p>Four mapped crossings lie in the study area. The three affected bridges have yet to be identified.</p></div></header>

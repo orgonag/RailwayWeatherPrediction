@@ -66,7 +66,7 @@ def build(readings, reports):
         'notes': [
             'Saskatchewan uses CST (UTC−6). Reports enter the replay at their public release time. The historical app receipt and gauge publication delays are unknown.',
             'The Armley gauge measures river flow in m³/s downstream of the railway. Its readings provide river context for all the crossings.',
-            'The original-post search covered public municipal pages and a public highway group. Public search returned no verified local X original. Private posts and unindexed material may be missing.',
+            'The original-post search covered public municipal pages, a highway group, and the provincial water agency. The agency shared its advisory map on X. Private posts and unindexed material may be missing.',
         ],
     }
 

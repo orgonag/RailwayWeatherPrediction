@@ -19,19 +19,27 @@ function openApp(hash=''){
 }
 afterEach(()=>{cleanup();vi.unstubAllGlobals();history.replaceState(null,'','/');});
 
-it('links the crossing comparison from the map and both study pages',async()=>{
+it('links the section inspection watches from the map and both study pages',async()=>{
   openApp();
   fireEvent.click(screen.getByRole('button',{name:'More tools'}));
-  const comparison=screen.getByRole('link',{name:'Compare crossing warnings'});
+  const comparison=screen.getByRole('link',{name:'Section inspection watches'});
   expect(comparison.getAttribute('href')).toBe('#compare-crossings');
   fireEvent.click(comparison);
   await screen.findByRole('heading',{name:'Birch Creek and Armley'});
   for(const hash of ['#armley-section','#birch-section']){
     window.location.hash=hash;
-    expect((await screen.findByRole('link',{name:'Compare warnings'})).getAttribute('href')).toBe('#compare-crossings');
+    expect((await screen.findByRole('link',{name:'Section inspection watches'})).getAttribute('href')).toBe('#compare-crossings');
     window.location.hash='#compare-crossings';
     await screen.findByRole('heading',{name:'Birch Creek and Armley'});
   }
+});
+
+it('finds the section replay by its inspection purpose',async()=>{
+  openApp();
+  fireEvent.change(screen.getByLabelText('Find a location'),{target:{value:'inspection'}});
+  fireEvent.click(screen.getByRole('button',{name:/Section inspection watches/i}));
+  expect(await screen.findByRole('heading',{name:'Birch Creek and Armley'})).toBeTruthy();
+  expect(location.hash).toBe('#compare-crossings');
 });
 
 it('opens the Armley replay from corridor search and exposes a copyable menu link',async()=>{
