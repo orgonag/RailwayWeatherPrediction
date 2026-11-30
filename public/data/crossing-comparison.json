@@ -1,0 +1,623 @@
+{
+  "schemaVersion": 1,
+  "timezone": "America/Regina",
+  "rule": {
+    "label": "Spring high-flow watch",
+    "description": "Compare the mean of 24 consecutive on-hour discharge readings with the station’s April–May daily flows from 2020–2023. The primary replay flags the first mean at or above the 90th percentile (inclusive linear interpolation). The 80th and 95th percentiles show sensitivity.",
+    "socialRule": "The combined run keeps the same gauge rule and can flag earlier when a reviewed Facebook or X post identifies the crossing or a water issue securely inside its mapped upstream area. It uses the public post time."
+  },
+  "notes": [
+    "This retrospective watch was defined for the comparison. The historical app had no default gauge alert. Times represent measurements or public posts; delivery and rail impact times are unknown.",
+    "If a gauge watch is active at the opening of the replay, the calculation follows that continuous episode back to the last known below-threshold hour. Social coverage begins at each dated search window and covers only reviewed public posts.",
+    "Daily reference flows exclude ice-qualified, partial and missing days. Official estimates and valid zero flows are retained. Both the source archive snapshot and the terrain boundaries used here were published after the events.",
+    "A social gain is the difference between the two reconstructed first flags. Earlier regional advisories, municipal reports, news and reshares can inform a reviewer without advancing a crossing-specific flag."
+  ],
+  "sites": [
+    {
+      "id": "birch",
+      "name": "Birch Creek",
+      "startAt": "2026-04-15T06:00:00Z",
+      "endExclusive": "2026-04-22T06:00:00Z",
+      "replayHash": "#birch-section",
+      "station": "05MA011",
+      "gaugeRelation": "The station is about 202 m upstream of the mapped Birch Creek crossing.",
+      "gaugeSourceUrl": "https://wateroffice.ec.gc.ca/services/real_time_data/csv/inline?stations%5B%5D=05MA011&parameters%5B%5D=47&start_date=2026-03-01+06%3A00%3A00&end_date=2026-04-25+05%3A59%3A59",
+      "baseline": {
+        "years": [
+          2020,
+          2021,
+          2022,
+          2023
+        ],
+        "expectedDays": 244,
+        "excludedIceDays": 64,
+        "excludedPartialDays": 1,
+        "estimatedDays": 0,
+        "missingDays": 0,
+        "otherExcludedDays": 0,
+        "validDays": 179,
+        "sourceUrl": "https://api.weather.gc.ca/collections/hydrometric-daily-mean"
+      },
+      "coverage": "168/168 on-hour discharge readings from the federal station archive in the replay. Gauge history checked back to March 1. Historical gauge publication and app receipt times are unknown.",
+      "socialCounts": {
+        "facebook": 6,
+        "x": 2
+      },
+      "context": [
+        {
+          "at": "2026-04-15T20:47:00Z",
+          "platform": "Facebook",
+          "label": "RM of Mount Hope No. 279 · Four flooded-road closures",
+          "url": "https://www.facebook.com/mounthope279/posts/pfbid0Fkff6WuFUeyZajfwB5wLkuBdPydqzKtJ6MEsN2ixzxLsTtLbjnhQEPR8uAhsbAd3l",
+          "detail": "The RM posted four maps of roads closed by flooding. They identify Range Roads 2201, 2205 and 2191 and a stretch of Township Road 270. All four described stretches lie west of the modelled Birch crossing catchment.",
+          "scope": "Outside crossing drainage"
+        },
+        {
+          "at": "2026-04-17T15:05:03Z",
+          "platform": "X",
+          "label": "Water Security Agency on X · Spring runoff outlook",
+          "url": "https://x.com/i/status/2045156594007367833",
+          "detail": "WSA shared its updated spring outlook. The bulletin forecast well-above-normal runoff north of Wynyard and Yorkton.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-04-18T16:12:21Z",
+          "platform": "X",
+          "label": "Water Security Agency on X · High-flow advisory",
+          "url": "https://x.com/i/status/2045535917574943207",
+          "detail": "WSA warned that warming could accelerate snowmelt, increasing the risk of overland flooding and ice jams. Its advisory included Tisdale and Yorkton.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-04-21T20:43:00Z",
+          "platform": "Facebook",
+          "label": "Town of Foam Lake · High water",
+          "url": "https://www.facebook.com/townoffoamlake/posts/pfbid0oFkZyuyfGGZ9X8Xudg8MtzpY5KSZXd8zvJuG3uHW8gvXF7nZE4z3oHuBL5joggEkl",
+          "detail": "The town warned of raised water and a fast current in Milligan Creek and asked people to stay back. This is a separate drainage from Birch Creek.",
+          "scope": "Outside crossing drainage"
+        },
+        {
+          "at": "2026-04-21T21:31:00Z",
+          "platform": "Facebook",
+          "label": "Foam Lake Fire Department · High water",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid02MNsp4fPu5vAA6GCL8SRAoU35sqigRBCWb8iqYKpp8NJwa1Kthk1kdPLTBt4GV9SMl&id=100064626222260",
+          "detail": "The fire department shared the town’s same Milligan Creek caution image. The original observation remains the 2:43 p.m. CST town post.",
+          "scope": "Outside crossing drainage"
+        },
+        {
+          "at": "2026-04-21T22:30:00Z",
+          "platform": "Facebook",
+          "label": "RM of Elfros No. 307 · Water over roads",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid025TcbqJsCeofJ21yiPgYEi2xnL99z7oNrdZFzNg5wSfUknsnApPu9hz7cbqRueWzWl&id=100076425725712",
+          "detail": "Spring runoff was flowing across municipal roads. Some flooded locations were unmarked. The notice identifies no individual road or railway crossing.",
+          "scope": "Municipal context"
+        },
+        {
+          "at": "2026-04-21T22:42:00Z",
+          "platform": "Facebook",
+          "label": "Wynyard community group · Water pumping",
+          "url": "https://www.facebook.com/groups/1348691099671468/posts/1640214797185762/",
+          "detail": "A resident reported that town crews had pumped water twice that day to keep it out of a garage. The source of the water and its connection to Birch Creek are unknown.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-04-22T02:02:00Z",
+          "platform": "Facebook",
+          "label": "Foam Lake Fire Department · Sandbagging response",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid0XhDPZdiaF2k6q7MDSSaXFEPacrRTqdAx9NcQuAMyvK8TMz4GB3Vy2hFc3T18cTol&id=100064626222260",
+          "detail": "The fire department asked volunteers to meet at the Foam Lake visitor centre to help fill sandbags. It gave a meeting place and did not identify a flooded road or railway crossing.",
+          "scope": "Regional context"
+        }
+      ],
+      "sensitivity": [
+        {
+          "percentile": 80,
+          "thresholdM3s": 4.360000038146973,
+          "status": "flagged",
+          "firstAt": "2026-04-20T13:00:00Z",
+          "meanM3s": 4.442083333333334,
+          "crossings": [
+            {
+              "id": "birch",
+              "label": "Birch Creek crossing · MP 99.63–99.66",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-20T13:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-20T13:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 4.442083333333334,
+              "gaugeEvidence": "Trailing 24-hour mean 4.44 m³/s against a watch threshold of 4.36 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            }
+          ],
+          "earlierContext": {
+            "at": "2026-04-17T15:05:03Z",
+            "platform": "X",
+            "label": "Water Security Agency on X · Spring runoff outlook",
+            "url": "https://x.com/i/status/2045156594007367833",
+            "detail": "WSA shared its updated spring outlook. The bulletin forecast well-above-normal runoff north of Wynyard and Yorkton.",
+            "scope": "Regional context",
+            "minutesBeforeGauge": 4195
+          }
+        },
+        {
+          "percentile": 90,
+          "thresholdM3s": 6.674000072479248,
+          "status": "flagged",
+          "firstAt": "2026-04-21T02:00:00Z",
+          "meanM3s": 6.760416666666667,
+          "crossings": [
+            {
+              "id": "birch",
+              "label": "Birch Creek crossing · MP 99.63–99.66",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-21T02:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-21T02:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 6.760416666666667,
+              "gaugeEvidence": "Trailing 24-hour mean 6.76 m³/s against a watch threshold of 6.67 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            }
+          ],
+          "earlierContext": {
+            "at": "2026-04-17T15:05:03Z",
+            "platform": "X",
+            "label": "Water Security Agency on X · Spring runoff outlook",
+            "url": "https://x.com/i/status/2045156594007367833",
+            "detail": "WSA shared its updated spring outlook. The bulletin forecast well-above-normal runoff north of Wynyard and Yorkton.",
+            "scope": "Regional context",
+            "minutesBeforeGauge": 4975
+          }
+        },
+        {
+          "percentile": 95,
+          "thresholdM3s": 8.447999668121337,
+          "status": "flagged",
+          "firstAt": "2026-04-21T04:00:00Z",
+          "meanM3s": 8.758333333333333,
+          "crossings": [
+            {
+              "id": "birch",
+              "label": "Birch Creek crossing · MP 99.63–99.66",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-21T04:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-21T04:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 8.758333333333333,
+              "gaugeEvidence": "Trailing 24-hour mean 8.76 m³/s against a watch threshold of 8.45 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            }
+          ],
+          "earlierContext": {
+            "at": "2026-04-17T15:05:03Z",
+            "platform": "X",
+            "label": "Water Security Agency on X · Spring runoff outlook",
+            "url": "https://x.com/i/status/2045156594007367833",
+            "detail": "WSA shared its updated spring outlook. The bulletin forecast well-above-normal runoff north of Wynyard and Yorkton.",
+            "scope": "Regional context",
+            "minutesBeforeGauge": 5095
+          }
+        }
+      ],
+      "crossings": [
+        {
+          "id": "birch",
+          "label": "Birch Creek crossing · MP 99.63–99.66",
+          "gaugeStatus": "flagged",
+          "gaugeAt": "2026-04-21T02:00:00Z",
+          "combinedStatus": "flagged",
+          "combinedAt": "2026-04-21T02:00:00Z",
+          "gainMinutes": 0,
+          "gaugeMeanM3s": 6.760416666666667,
+          "gaugeEvidence": "Trailing 24-hour mean 6.76 m³/s against a watch threshold of 6.67 m³/s.",
+          "socialAt": null,
+          "socialUrl": null,
+          "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+        }
+      ]
+    },
+    {
+      "id": "armley",
+      "name": "Armley",
+      "startAt": "2026-04-28T06:00:00Z",
+      "endExclusive": "2026-05-08T06:00:00Z",
+      "replayHash": "#armley-section",
+      "station": "05KB003",
+      "gaugeRelation": "B1, B2 and B3 share one downstream Carrot River gauge. A crossing connection for B4 is unresolved.",
+      "gaugeSourceUrl": "https://www.wsask.ca/hydrographs/05KB003-hrly.html",
+      "baseline": {
+        "years": [
+          2020,
+          2021,
+          2022,
+          2023
+        ],
+        "expectedDays": 244,
+        "excludedIceDays": 68,
+        "excludedPartialDays": 0,
+        "estimatedDays": 2,
+        "missingDays": 0,
+        "otherExcludedDays": 0,
+        "validDays": 176,
+        "sourceUrl": "https://api.weather.gc.ca/collections/hydrometric-daily-mean"
+      },
+      "coverage": "240/240 on-hour discharge readings from the provincial WSA hydrograph in the replay. Gauge history checked back to March 1. Historical gauge publication and app receipt times are unknown. WSA supplied provisional values without individual quality flags.",
+      "socialCounts": {
+        "facebook": 11,
+        "x": 0
+      },
+      "context": [
+        {
+          "at": "2026-05-01T19:50:00Z",
+          "platform": "Facebook",
+          "label": "Three road closure maps",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid03d2Vgj9KzgLeRyBfxyhcLNmGNx8Cn795D2GVPc8DeyzqN8rNFcTWtV76JTtUVEhAl&id=61570264048460",
+          "detail": "The municipality published three maps of additional closures. The road labels are visible on the maps. Exact closed segments have yet to be located.",
+          "scope": "Local report"
+        },
+        {
+          "at": "2026-05-02T03:08:00Z",
+          "platform": "Facebook",
+          "label": "Two municipal road bridges closed",
+          "url": "https://www.facebook.com/RMArborfield456/posts/pfbid0mCAfFEBYY4QbhZZqLJehewwCkw8aR2D88SUmegGWvwaXnrht3tu31QSkaQ5MWUq8l",
+          "detail": "High water kept Warners Bridge (NW-21-48-12-W2) and Jordan River Bridge (NW-30-48-10-W2) closed. Other roads were overtopped and some hazards lacked signs.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-05-02T16:17:00Z",
+          "platform": "Facebook",
+          "label": "Town emergency declared",
+          "url": "https://www.facebook.com/arborfieldsk.ca/posts/pfbid02qUcsf5Jf9MGmhRxABAyftFiUzxpfwmfgFazG7918vkZWFSiHcUq7iaFRuj4yJDXvl",
+          "detail": "The town declared an emergency because of possible flooding.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-05-03T01:03:00Z",
+          "platform": "Facebook",
+          "label": "Rural municipality declares flooding emergency",
+          "url": "https://www.facebook.com/RMArborfield456/posts/pfbid02MTaA69D7AegnQHDeZWsAkX6jEfijk9eS1R7BtJyofdXpnCgGvUFmGCN3DtanWbcWl",
+          "detail": "The rural municipality issued its own emergency declaration for flooding.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-05-03T02:29:00Z",
+          "platform": "Facebook",
+          "label": "Range Road 2122 closed",
+          "url": "https://www.facebook.com/arborfieldsk.ca/posts/pfbid035QEA4ZvvboZrZTBSvdddHdaaSNqwDc5h8jxuqsekZiRdNt45xY8Qh4g4r3GfGyqpl",
+          "detail": "The town reported a closure just south of the parish. The post gave no cause.",
+          "scope": "Regional context"
+        },
+        {
+          "at": "2026-05-03T16:33:00Z",
+          "platform": "Facebook",
+          "label": "Highway 335 washout west of Armley",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid0UqnayG4gaJDRbYQKbny93D6FP1TX3vvAQFc5fofBYr7x8CxCJxJexi7xdZRzhFSdl&id=61570264048460",
+          "detail": "The RM reported a highway washout and water crossing several roads. It gave no distance along Highway 335.",
+          "scope": "Local report"
+        },
+        {
+          "at": "2026-05-03T19:27:00Z",
+          "platform": "News",
+          "label": "Location reported for the Highway 335 closure",
+          "url": "https://northeastnow.com/2026/05/03/video-floodwaters-and-washouts-keep-many-saskatchewan-highways-closed/",
+          "detail": "Coverage citing the Highway Hotline placed the closure about four kilometres west of the Highway 35 junction. This locates the road closure described earlier that morning. Its estimated location spans the B1/B3 drainage boundary. This news item is excluded from the Facebook and X run.",
+          "scope": "Approximate highway location"
+        },
+        {
+          "at": "2026-05-04T19:52:00Z",
+          "platform": "Facebook",
+          "label": "Municipal evacuation notice",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid0gGN6Sr3LzdVGdny6pP2cMxsxXH38JaYvjRkoQMmK4i3LkHWjnptbEuKzswMdvMiYl&id=61570264048460",
+          "detail": "The RM published an order allowing case-by-case evacuations where flooding or loss of access put residents in immediate danger.",
+          "scope": "Local report"
+        },
+        {
+          "at": "2026-05-04T21:04:00Z",
+          "platform": "Facebook",
+          "label": "Updated municipal road closure map",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid021BveCRVFGb5bak3GocXr5XctsKqTDA1LtdDu9E2uxVyLQQ6PLGdNEvRa9wSShWAgl&id=61570264048460",
+          "detail": "The RM posted a new map of closed roads. This entry uses the initial map caption.",
+          "scope": "Local report"
+        },
+        {
+          "at": "2026-05-05T16:23:00Z",
+          "platform": "Facebook",
+          "label": "Worst flooding north of Highway 335",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid029o1u3rGPkqB2cUd3CSVSzbdc8w2EeFGrAX4GxsxRQQY4EFYEs6MELhkWcnQMcUapl&id=61570264048460",
+          "detail": "The RM identified the area north of the highway as hardest hit. Southern roads were slowly recovering. High Carrot River flows were expected to persist for four to six days.",
+          "scope": "Local report"
+        },
+        {
+          "at": "2026-05-05T18:22:00Z",
+          "platform": "Facebook",
+          "label": "Traveller reports one clear lane at Highway 35 approach",
+          "url": "https://www.facebook.com/groups/1544607062462500/posts/4492734837649693/",
+          "detail": "The traveller saw receding water, one clear lane and flaggers during the morning. The post identifies the approach road but gives no exact point.",
+          "scope": "Local report"
+        },
+        {
+          "at": "2026-05-06T17:32:00Z",
+          "platform": "Facebook",
+          "label": "RM warns of another wave within four days",
+          "url": "https://www.facebook.com/permalink.php?story_fbid=pfbid02itpZNYkZZnC4pQCfqDARXakJjEoM9qx52GXkPkEmqnTLajLSV3eynjdApPCH5csXl&id=61570264048460",
+          "detail": "The municipality warned that another wave of water was expected within four days, citing the updated WSA advisory. The post described a forecast.",
+          "scope": "Local report"
+        }
+      ],
+      "sensitivity": [
+        {
+          "percentile": 80,
+          "thresholdM3s": 51.59999847412109,
+          "status": "flagged",
+          "firstAt": "2026-04-25T02:00:00Z",
+          "meanM3s": 52.097046536143296,
+          "crossings": [
+            {
+              "id": "B1",
+              "label": "B1 · MP 114.77",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-25T02:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-25T02:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 52.097046536143296,
+              "gaugeEvidence": "Trailing 24-hour mean 52.10 m³/s against a watch threshold of 51.60 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B2",
+              "label": "B2 · MP 115.73",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-25T02:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-25T02:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 52.097046536143296,
+              "gaugeEvidence": "Trailing 24-hour mean 52.10 m³/s against a watch threshold of 51.60 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B3",
+              "label": "B3 · MP 116.57",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-25T02:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-25T02:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 52.097046536143296,
+              "gaugeEvidence": "Trailing 24-hour mean 52.10 m³/s against a watch threshold of 51.60 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B4",
+              "label": "B4 · MP 116.88",
+              "gaugeStatus": "unresolved",
+              "gaugeAt": null,
+              "combinedStatus": "unresolved",
+              "combinedAt": null,
+              "gainMinutes": null,
+              "gaugeMeanM3s": null,
+              "gaugeEvidence": "The flow path between this structure and the station is unresolved.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No verified post identifies this bridge. Its drainage is unresolved."
+            }
+          ],
+          "earlierContext": null
+        },
+        {
+          "percentile": 90,
+          "thresholdM3s": 95.1999969482422,
+          "status": "flagged",
+          "firstAt": "2026-04-28T06:00:00Z",
+          "meanM3s": 95.34268774506144,
+          "crossings": [
+            {
+              "id": "B1",
+              "label": "B1 · MP 114.77",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-28T06:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-28T06:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 95.34268774506144,
+              "gaugeEvidence": "Trailing 24-hour mean 95.34 m³/s against a watch threshold of 95.20 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B2",
+              "label": "B2 · MP 115.73",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-28T06:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-28T06:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 95.34268774506144,
+              "gaugeEvidence": "Trailing 24-hour mean 95.34 m³/s against a watch threshold of 95.20 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B3",
+              "label": "B3 · MP 116.57",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-28T06:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-28T06:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 95.34268774506144,
+              "gaugeEvidence": "Trailing 24-hour mean 95.34 m³/s against a watch threshold of 95.20 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B4",
+              "label": "B4 · MP 116.88",
+              "gaugeStatus": "unresolved",
+              "gaugeAt": null,
+              "combinedStatus": "unresolved",
+              "combinedAt": null,
+              "gainMinutes": null,
+              "gaugeMeanM3s": null,
+              "gaugeEvidence": "The flow path between this structure and the station is unresolved.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No verified post identifies this bridge. Its drainage is unresolved."
+            }
+          ],
+          "earlierContext": null
+        },
+        {
+          "percentile": 95,
+          "thresholdM3s": 114.5,
+          "status": "flagged",
+          "firstAt": "2026-04-28T19:00:00Z",
+          "meanM3s": 114.56694568048323,
+          "crossings": [
+            {
+              "id": "B1",
+              "label": "B1 · MP 114.77",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-28T19:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-28T19:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 114.56694568048323,
+              "gaugeEvidence": "Trailing 24-hour mean 114.57 m³/s against a watch threshold of 114.50 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B2",
+              "label": "B2 · MP 115.73",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-28T19:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-28T19:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 114.56694568048323,
+              "gaugeEvidence": "Trailing 24-hour mean 114.57 m³/s against a watch threshold of 114.50 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B3",
+              "label": "B3 · MP 116.57",
+              "gaugeStatus": "flagged",
+              "gaugeAt": "2026-04-28T19:00:00Z",
+              "combinedStatus": "flagged",
+              "combinedAt": "2026-04-28T19:00:00Z",
+              "gainMinutes": 0,
+              "gaugeMeanM3s": 114.56694568048323,
+              "gaugeEvidence": "Trailing 24-hour mean 114.57 m³/s against a watch threshold of 114.50 m³/s.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+            },
+            {
+              "id": "B4",
+              "label": "B4 · MP 116.88",
+              "gaugeStatus": "unresolved",
+              "gaugeAt": null,
+              "combinedStatus": "unresolved",
+              "combinedAt": null,
+              "gainMinutes": null,
+              "gaugeMeanM3s": null,
+              "gaugeEvidence": "The flow path between this structure and the station is unresolved.",
+              "socialAt": null,
+              "socialUrl": null,
+              "socialEvidence": "No verified post identifies this bridge. Its drainage is unresolved."
+            }
+          ],
+          "earlierContext": null
+        }
+      ],
+      "crossings": [
+        {
+          "id": "B1",
+          "label": "B1 · MP 114.77",
+          "gaugeStatus": "flagged",
+          "gaugeAt": "2026-04-28T06:00:00Z",
+          "combinedStatus": "flagged",
+          "combinedAt": "2026-04-28T06:00:00Z",
+          "gainMinutes": 0,
+          "gaugeMeanM3s": 95.34268774506144,
+          "gaugeEvidence": "Trailing 24-hour mean 95.34 m³/s against a watch threshold of 95.20 m³/s.",
+          "socialAt": null,
+          "socialUrl": null,
+          "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+        },
+        {
+          "id": "B2",
+          "label": "B2 · MP 115.73",
+          "gaugeStatus": "flagged",
+          "gaugeAt": "2026-04-28T06:00:00Z",
+          "combinedStatus": "flagged",
+          "combinedAt": "2026-04-28T06:00:00Z",
+          "gainMinutes": 0,
+          "gaugeMeanM3s": 95.34268774506144,
+          "gaugeEvidence": "Trailing 24-hour mean 95.34 m³/s against a watch threshold of 95.20 m³/s.",
+          "socialAt": null,
+          "socialUrl": null,
+          "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+        },
+        {
+          "id": "B3",
+          "label": "B3 · MP 116.57",
+          "gaugeStatus": "flagged",
+          "gaugeAt": "2026-04-28T06:00:00Z",
+          "combinedStatus": "flagged",
+          "combinedAt": "2026-04-28T06:00:00Z",
+          "gainMinutes": 0,
+          "gaugeMeanM3s": 95.34268774506144,
+          "gaugeEvidence": "Trailing 24-hour mean 95.34 m³/s against a watch threshold of 95.20 m³/s.",
+          "socialAt": null,
+          "socialUrl": null,
+          "socialEvidence": "No reviewed Facebook or X post located a water issue at this crossing or securely inside its upstream area."
+        },
+        {
+          "id": "B4",
+          "label": "B4 · MP 116.88",
+          "gaugeStatus": "unresolved",
+          "gaugeAt": null,
+          "combinedStatus": "unresolved",
+          "combinedAt": null,
+          "gainMinutes": null,
+          "gaugeMeanM3s": null,
+          "gaugeEvidence": "The flow path between this structure and the station is unresolved.",
+          "socialAt": null,
+          "socialUrl": null,
+          "socialEvidence": "No verified post identifies this bridge. Its drainage is unresolved."
+        }
+      ],
+      "priorRegionalContext": {
+        "at": "2026-04-18T16:12:21Z",
+        "platform": "X",
+        "scope": "Earlier regional advisory",
+        "label": "WSA advisory included Tisdale",
+        "url": "https://x.com/i/status/2045535917574943207",
+        "detail": "This regional advisory concerned an earlier forecast period. It was found in the Birch archive, before the Armley search window."
+      }
+    }
+  ]
+}

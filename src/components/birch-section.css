@@ -1,7 +1,7 @@
 .birch-page{height:100dvh;overflow:auto;background:#f4f5ef;color:#213b36}
 .birch-wrap{max-width:1280px;margin:auto;padding:20px clamp(14px,4vw,58px) 42px}
 .birch-page a{color:#12685e;text-decoration:underline;text-underline-offset:3px}
-.birch-nav{display:flex;justify-content:space-between;border-bottom:1px solid #cbd7cc;padding-bottom:15px}
+.birch-nav{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;border-bottom:1px solid #cbd7cc;padding-bottom:15px}
 .birch-nav a,.birch-kicker{display:inline-flex;align-items:center;gap:8px}
 .birch-nav a{text-decoration:none;font-size:.88rem;font-weight:650}
 .birch-title{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:24px 0 20px}

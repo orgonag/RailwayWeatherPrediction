@@ -55,6 +55,8 @@ Environment and Climate Change Canada / Water Survey of Canada, [GeoMet hydromet
 - A station can be active while its ECCC API query has no observations. WSA-operated stations also use the official public hydrograph JSON, with provisional status and actual timestamps preserved. A source gap remains unavailable; historical data are never relabelled as current.
 - Licence: Open Government Licence – Canada.
 
+For the historical crossing comparison, the frozen station extracts contain 2,952 hourly readings starting March 1, 2026 and 488 April–May daily reference records from 2020–2023. Each daily record retains its discharge qualifier. Birch uses the federal real-time archive and Armley uses WSA's provincial hydrograph. [Downloads, coverage and original source queries](../research/pilot/gauge-comparison-sources.md)
+
 ## Gauge basin polygons
 
 ECCC National hydrometric network basin polygons, **June 2024**:

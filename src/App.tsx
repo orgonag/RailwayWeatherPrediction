@@ -28,6 +28,8 @@ import AIBrief from './components/AIBrief';
 import {SECTION_HASH} from './map/birch-section';
 import {ARMLEY_HASH, armleyRoute} from './map/armley-route';
 
+const comparisonHash = '#compare-crossings';
+const CrossingComparison = lazy(() => import('./components/CrossingComparison'));
 const BirchSection = lazy(() => import('./components/BirchSection'));
 const ArmleySection = lazy(() => import('./components/ArmleySection'));
 const sectionModes = {[SECTION_HASH]:'replay','#birch-week':'week','#birch-latest':'latest'} as const;
@@ -50,6 +52,7 @@ export default function App(){
    window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);
    return()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};
  },[]);
+ if (hash === comparisonHash) return <Suspense fallback={<main role="status">Loading the crossing comparison…</main>}><CrossingComparison/></Suspense>;
  const armley = armleyRoute(hash);
  if (armley) return <Suspense fallback={<main role="status">Loading the Armley section…</main>}>
    <ArmleySection key={hash} initialBridgeId={armley.initialBridgeId}/>
@@ -264,6 +267,8 @@ function CorridorApp(){
  const searchItems=useMemo(()=>{
    const needle=search.trim().toLowerCase(),matches=(name:string)=>!needle||name.toLowerCase().includes(needle);
    return [
+     ...(needle && /compar|side.by.side|first flag|added warning/i.test(needle)
+       ? [{key:'crossing-comparison',title:'Compare crossing warnings',subtitle:'Birch Creek and Armley · Gauge alone or with public posts',select:()=>{window.location.hash=comparisonHash;}}] : []),
      ...(needle && needle.split(/\s+/).every(word=>'armley tisdale carrot river highway 335 bridges drainage may flood replay'.includes(word))
        ? [{key:'section-armley',title:'Armley bridge replay',subtitle:'Carrot River drainage · April 28–May 7, 2026',select:()=>{window.location.hash=ARMLEY_HASH;}}] : []),
      ...(needle&&matches('Birch Creek at Elfros · Wynyard drainage section miles 99–100 · April 21 replay · April 15–21 week study')?[{key:'section-birch',title:'Birch Creek track section',subtitle:'Drainage map · April 15–21 study and April 21 replay',select:()=>{window.location.hash=SECTION_HASH;}}]:[]),
@@ -300,7 +305,7 @@ function CorridorApp(){
     <button className='tool-button' onClick={openOutlook}><Thermometer size={18}/><span>Outlook</span></button>
     <button className={drawer==='layers'?'tool-button active':'tool-button'} onClick={()=>{setDrawer(drawer==='layers'?null:'layers');setMore(false);}} aria-expanded={drawer==='layers'}><Layers size={18}/><span>Layers</span></button>
     <button className={drawer==='alerts'?'tool-button active':'tool-button'} onClick={()=>{setDrawer(drawer==='alerts'?null:'alerts');setMore(false);}} aria-expanded={drawer==='alerts'}><Bell size={18}/><span>Alerts</span>{currentChecks.alerts.length>0&&<b>{currentChecks.alerts.length}</b>}</button>
-    <div className='more-menu-wrap'><button className='tool-button icon-only' aria-label='More tools' aria-expanded={more} onClick={()=>setMore(!more)}><MoreHorizontal size={21}/></button>{more&&<nav className='more-menu' aria-label='More tools'><button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button><a href={SECTION_HASH} onClick={()=>setMore(false)}>Birch Creek section &amp; April replay</a><a href={ARMLEY_HASH} onClick={()=>setMore(false)}>Armley bridges &amp; May replay</a><a href={pilotHash} onClick={()=>setMore(false)}>Birch Creek local reports</a><button onClick={()=>{setTool('reports');setMore(false);}}>Field reports</button><button onClick={()=>{setTool('ai');setMore(false);}}>AI briefing</button><button onClick={()=>{setTool('scenario');setMore(false);}}>Water scenario</button><button onClick={()=>{setTool('about');setMore(false);}}>Sources & feed status</button><a href={repository} target='_blank' rel='noreferrer'>GitHub <ExternalLink size={14}/></a></nav>}</div>
+    <div className='more-menu-wrap'><button className='tool-button icon-only' aria-label='More tools' aria-expanded={more} onClick={()=>setMore(!more)}><MoreHorizontal size={21}/></button>{more&&<nav className='more-menu' aria-label='More tools'><button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button><a href={SECTION_HASH} onClick={()=>setMore(false)}>Birch Creek section &amp; April replay</a><a href={ARMLEY_HASH} onClick={()=>setMore(false)}>Armley bridges &amp; May replay</a><a href={comparisonHash} onClick={()=>setMore(false)}>Compare crossing warnings</a><a href={pilotHash} onClick={()=>setMore(false)}>Birch Creek local reports</a><button onClick={()=>{setTool('reports');setMore(false);}}>Field reports</button><button onClick={()=>{setTool('ai');setMore(false);}}>AI briefing</button><button onClick={()=>{setTool('scenario');setMore(false);}}>Water scenario</button><button onClick={()=>{setTool('about');setMore(false);}}>Sources & feed status</button><a href={repository} target='_blank' rel='noreferrer'>GitHub <ExternalLink size={14}/></a></nav>}</div>
    </div>
   </header>
   <main className='map-workspace-main'>

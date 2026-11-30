@@ -101,6 +101,7 @@ export default function BirchSection({mode}: {mode:keyof typeof searchFiles}) {
   function seek(m: number) {setPlaying(false); setMinute(m);}
   return <main className="birch-page">
     <div className="birch-wrap"><nav className="birch-nav"><a href="#"><ArrowLeft size={16}/> Railway map</a>
+      <a href="#compare-crossings">Compare warnings <ArrowUpRight size={14}/></a>
       <a href="#birch-reports">Local feeds <ArrowUpRight size={14}/></a></nav>
       <header className="birch-title"><div><p className="birch-kicker"><Route size={16}/> Wynyard Subdivision · calculated miles 99–100</p>
         <h1>Birch Creek at Elfros</h1></div>
