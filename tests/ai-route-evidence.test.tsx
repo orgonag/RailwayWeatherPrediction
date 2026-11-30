@@ -24,6 +24,7 @@ it('supplies UTC interpretation and route identity with otherwise offsetless raw
     if(String(url).endsWith('basins.geojson'))return Response.json({type:'FeatureCollection',features:[]});
     throw new Error('Unexpected fetch');
   });
+  window.history.replaceState(null,'','#map');
   render(<App/>);
   await screen.findByLabelText('Subdivision');
   fireEvent.click(screen.getByRole('button',{name:'More tools'}));

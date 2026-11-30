@@ -1,0 +1,97 @@
+.daily-dashboard {
+  width: min(100%, 1152px);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 46px) clamp(16px, 3vw, 38px) 48px;
+  color: #193d38;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.daily-dashboard h1, .daily-dashboard h2, .daily-dashboard h3, .daily-dashboard p, .daily-dashboard dl, .daily-dashboard dd { margin: 0; }
+.daily-heading, .daily-forecast-head, .daily-refs { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.daily-heading { margin-bottom: 22px; }
+.daily-heading h1 { font: 500 clamp(37px, 5vw, 58px)/1.1 Georgia, serif; letter-spacing: -.045em; color: #173b32; }
+.daily-date, .daily-distance, .daily-read-time, .daily-forecast-head p, .daily-model-source { font-size: 13px; line-height: 1.5; color: #4c655d; }
+.daily-date { display: flex; align-items: center; gap: 7px; font-weight: 600; margin-bottom: 6px !important; }
+.daily-dashboard a { color: #185f53; text-decoration: underline; text-underline-offset: 3px; }
+.daily-dashboard .daily-map-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid #b8cac0; border-radius: 7px; background: #fff; font-size: 14px; font-weight: 650; text-decoration: none; }
+.daily-dashboard a:hover { color: #0b4336; }
+.daily-map-link:hover, .daily-location-controls select:hover { border-color: #567e6f; }
+.daily-location-controls { display: flex; align-items: center; gap: 14px; padding: 13px 17px; border-radius: 10px; background: #e7eee6; }
+.daily-location-icon { display: grid; place-items: center; color: #436956; }
+.daily-location-controls label { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; color: #364e44; font-size: 13px; font-weight: 650; }
+.daily-location-controls label:first-of-type { flex: .8; }
+.daily-location-controls select { flex: 1; min-width: 0; width: 100%; min-height: 42px; padding: 7px 10px; border: 1px solid #b9cabe; border-radius: 6px; background: white; color: #1c4036; font-size: 15px; font-weight: 600; }
+.daily-alert-strip { margin: 13px 0 18px; }
+.daily-alert-strip .official-warnings { margin: 0; padding: 13px 16px; background: #fcfcf7; border: 1px solid #d6dece; border-left: 3px solid #608169; border-radius: 7px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 15px; }
+.daily-alert-strip .official-warnings h3 { font-size: 15px; color: #294c3f; }
+.daily-alert-strip .official-warnings p { font-size: 14px; line-height: 1.4; }
+.daily-alert-strip .official-warnings small { margin-left: auto; font-size: 12px; color: #52675d; }
+.daily-alert-strip .official-warnings article { width: 100%; padding: 5px 0; }
+.daily-alert-strip .official-warnings:has(article) { border-left-color: #ae6720; background: #fff6e5; }
+.daily-alert-strip .official-warnings article a { font-weight: 700; }
+.daily-readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.daily-card, .daily-forecast { min-width: 0; border: 1px solid #cbdbd2; border-radius: 13px; padding: clamp(16px, 2.5vw, 25px); }
+.daily-card { display: flex; flex-direction: column; align-items: flex-start; }
+.daily-weather { background: linear-gradient(112deg, #ecf3dc, #f6f8eb); }
+.daily-water { background: linear-gradient(112deg, #e3f0ee, #f0f7f4); border-color: #c2d7d3; }
+.daily-card h2, .daily-forecast h2 { display: flex; align-items: center; gap: 9px; color: #1e463e; font-size: 20px; letter-spacing: -.035em; line-height: 1.25; font-weight: 700; }
+.daily-card h3 { font-size: 16px; line-height: 1.35; margin-top: 14px; }
+.daily-weather h2 svg { color: #658141; }
+.daily-water h2 svg { color: #317c82; }
+.daily-reading { color: #183c36; font: 550 clamp(32px,3.2vw,45px)/1.16 'DM Sans',system-ui,sans-serif; letter-spacing: -.05em; font-variant-numeric: tabular-nums; margin-top: 9px !important; }
+.daily-reading span { font-size: .48em; font-weight: 500; letter-spacing: -.025em; white-space: nowrap; }
+.daily-reading small { font-size: 13px; }
+.daily-water-values { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 19px; }
+.daily-water-values .daily-reading:nth-child(2) { font-size: clamp(22px,2.1vw,29px); }
+.daily-read-time { display: flex; gap: 4px 8px; flex-wrap: wrap; align-items: baseline; margin: 4px 0 12px !important; }
+.daily-read-time span::after { content: ' ·'; }
+.daily-older { font-weight: 650; color: #79532d; }
+.daily-detail-link, .daily-refs a { display: inline-flex; gap: 4px; align-items: center; min-height: 32px; font-size: 13px; font-weight: 650; }
+.daily-card > .daily-detail-link, .daily-card > .daily-refs { margin-top: auto; }
+.daily-refs { flex-wrap: wrap; }
+.daily-forecast { background: #fffefa; margin-top: 16px; }
+.daily-forecast-head p { margin: 4px 0 0; }
+.daily-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin: 19px 0 13px !important; }
+.daily-metrics > div { padding-left: 15px; border-left: 1px solid #d4dfd7; }
+.daily-metrics > div:first-child { padding-left: 0; border: 0; }
+.daily-metrics dt { font-size: 14px; font-weight: 600; color: #50675d; }
+.daily-metrics dd { font-size: clamp(20px,2.2vw,30px); font-weight: 650; letter-spacing: -.035em; }
+.daily-metrics dd span { font-size: .55em; }
+.daily-model-source { font-size: 12px; }
+.daily-federal { border-top: 1px solid #dce2dc; margin-top: 12px; padding-top: 10px; font-size: 14px; }
+.daily-federal h3, .daily-federal summary { font-size: 15px; font-weight: 650; }
+.daily-federal summary { cursor: pointer; }
+.daily-federal p, .daily-federal small { display: block; margin: 5px 0; line-height: 1.5; }
+.daily-federal details { margin: 0; padding: 0; border: 0; }
+.daily-empty, .daily-pending { font-size: 15px; color: #4f635a; }
+.daily-card .daily-empty, .daily-forecast .daily-empty { margin: 18px 0; }
+.daily-dashboard button { border-radius: 5px; background: white; border: 1px solid #b6c9ba; padding: 4px 8px; font-size: 14px; }
+.daily-dashboard :is(a, button, select, summary):focus-visible { outline: 3px solid #387868; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .daily-location-controls { gap: 9px; padding: 10px; }
+  .daily-location-controls label { display: block; }
+  .daily-location-controls select { display: block; margin-top: 4px; }
+  .daily-alert-strip .official-warnings small { width: 100%; }
+}
+@media (max-width: 530px) {
+  .daily-dashboard { padding: 17px 14px 28px; }
+  .daily-heading { flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+  .daily-date { font-size: 12px; margin-bottom: 3px !important; }
+  .daily-dashboard .daily-map-link { min-height: 32px; padding: 4px 0; background: transparent; border: none; }
+  .daily-location-icon { display:none; }
+  .daily-location-controls label:first-of-type { flex: .63; }
+  .daily-location-controls select { font-size: 16px; padding: 6px 4px; }
+  .daily-alert-strip { margin: 9px 0 11px; }
+  .daily-alert-strip .official-warnings { display:block; padding: 9px 11px; }
+  .daily-alert-strip .official-warnings small { display: block; margin-top: 2px; }
+  .daily-readings { grid-template-columns: 1fr; gap: 10px; }
+  .daily-card { padding: 14px 16px 9px; }
+  .daily-card h2, .daily-forecast h2 { font-size: 18px; }
+  .daily-card h3 { margin-top: 7px; font-size: 15px; }
+  .daily-reading { margin-top: 4px !important; }
+  .daily-read-time { margin-bottom: 2px !important; }
+  .daily-water-values .daily-reading:nth-child(2) { font-size: 24px; }
+  .daily-forecast { margin-top: 10px; }
+  .daily-forecast-head { align-items: flex-start; flex-wrap: wrap; gap: 1px; }
+  .daily-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .daily-metrics > div:nth-child(3) { padding-left: 0; border: 0; }
+}

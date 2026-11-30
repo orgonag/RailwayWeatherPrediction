@@ -21,6 +21,7 @@ it('updates the selected-location temperature at +72h and retains a following24h
     if(String(url).endsWith('.geojson'))return Response.json({type:'FeatureCollection',features:[]});
     return Response.json({fetchedAt,products:{},basins:[],gauges:[],errors:[]});
   });
+  window.history.replaceState(null,'','#map');
   render(<App/>);
   const select=await screen.findByRole('button',{name:'Select test location'});
   expect((screen.getByLabelText('Weather layer') as HTMLSelectElement).value).toBe('temperature');

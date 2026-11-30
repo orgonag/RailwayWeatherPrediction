@@ -297,6 +297,8 @@ def build(manifest_path=None, cache_dir=None):
         assetLimitations='Incomplete historical public inventory; missing records do not mean an asset is absent. Only assets positioned on the scoped historical CPR chains are included. Station records are not a complete list of railway operating points.'),subdivisions=subdivisions,tracks=dict(type='FeatureCollection',features=tracks),assets=dict(type='FeatureCollection',features=assets),samples=samples)
     output=ROOT/'public/data';output.mkdir(parents=True,exist_ok=True)
     (output/'network.json').write_text(json.dumps(result,separators=(',',':'))+'\n')
+    daily = dict(subdivisions=[{'name': s['name'], 'extent': s['extent']} for s in subdivisions], samples=samples)
+    (output/'daily-locations.json').write_text(json.dumps(daily, separators=(',', ':')) + '\n')
     source=ROOT/'data/sources';source.mkdir(parents=True,exist_ok=True)
     if manifest_path is None:
         (source/'cantre-manifest.json').write_text(json.dumps(dict(sourceUrl=BASE+'manifest.json',retrievedAt=now,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),manifest=manifest),indent=2)+'\n')

@@ -1,0 +1,20 @@
+.rwp-community-forecast-marker { display: flex; justify-content: center; align-items: center; background: transparent; border: 0; }
+.rwp-community-forecast-marker span {
+  box-sizing: border-box; position: relative; display: grid; place-items: center;
+  width: 22px; height: 20px; border: 1.5px solid white; border-radius: 5px;
+  background: #365b83; color: white; font-family: system-ui,sans-serif; font-size: 15px; line-height: 1;
+  box-shadow: 0 1px 3px #162a3d66;
+}
+/* The pin is displaced to keep an overlapping thermometer or gauge clickable.
+   Its leader starts at the original community coordinate (the divIcon anchor). */
+.rwp-community-forecast-marker::before {
+  content:''; position:absolute; left:-20px; top:42px; height:1.5px; width:44px; background:#365b83;
+  transform-origin:left center; transform:rotate(-36deg); pointer-events:none;
+}
+.rwp-community-forecast-marker:focus-visible span,.rwp-warning-area:focus-visible { outline: 3px solid #165955; outline-offset: 2px; }
+.rwp-official-popup .leaflet-popup-content { margin: 12px 16px; line-height: 1.4; color: #233b3a; }
+.rwp-official-popup h3 { font-size: 1.04rem; padding-right:8px; margin:0 0 4px; }
+.rwp-official-popup article + article { border-top:1px solid #d8e2dc; margin-top:8px; padding-top:10px; }
+.rwp-official-popup .leaflet-popup-content p { line-height:1.45; margin:4px 0 7px; }
+.rwp-official-popup small { display:block; color:#50635e; margin:4px 0; }
+.rwp-official-popup a { display:inline-block; margin:4px 0; }

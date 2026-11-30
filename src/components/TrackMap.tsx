@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import type { FeatureCollection } from 'geojson';
 import type { MapProps, WeatherFrameState } from '../map/contracts';
+import {featureFacts, type MapFeature, type PopupFacts} from '../map/feature-popup';
+import {useOfficialWeatherLayers} from '../map/official-weather-layers';
 import { temperatureAt } from '../map/temperature-outlook';
 import { fmt, timeLabel } from '../lib/presentation';
 import { TERRAIN_WMS, TERRAIN_LAYER, FLOW_WMS, FLOW_LAYERS, FLOW_MIN_ZOOM } from '../map/terrain';
@@ -26,6 +28,37 @@ function accessible(layer:L.Marker|L.Path,label:string,select:()=>void){
     if(key==='Enter'||key===' '){event.preventDefault();event.stopPropagation();select();}
   });
 }
+interface ActivePopup {
+  kind:MapFeature; id:string; position:L.LatLng; layer:L.Popup; facts:HTMLElement; last:string;
+}
+function writeFacts(node:HTMLElement,data:PopupFacts) {
+  const category=document.createElement('p');category.className='rwp-popup-category';category.textContent=data.category;
+  const title=document.createElement('h3');title.textContent=data.title;
+  const lines=data.lines.map(line=>{const p=document.createElement('p');p.textContent=line;return p;});
+  node.replaceChildren(category,title,...lines);
+}
+function layerPosition(layer:L.Layer):L.LatLng {
+  if ('getLatLng' in layer) return (layer as L.Marker).getLatLng();
+  return (layer as L.Polygon).getCenter();
+}
+function visibleRailPosition(m:L.Map,line:L.Polyline) {
+  const centre=m.getSize().divideBy(2);
+  const closest=line.closestLayerPoint(m.containerPointToLayerPoint(centre));
+  const screen=L.bounds(L.point(0,0),m.getSize());
+  if(closest && screen.contains(m.layerPointToContainerPoint(closest)))return m.layerPointToLatLng(closest);
+  // A rendered part in Leaflet's pan margin can be closer than a visible segment in a corner.
+  const vertices=line.getLatLngs() as L.LatLng[];
+  let last=m.latLngToContainerPoint(vertices[0]),best:L.Point|undefined,distance=Infinity;
+  for(const vertex of vertices.slice(1)){
+    const next=m.latLngToContainerPoint(vertex),clipped=L.LineUtil.clipSegment(last,next,screen);
+    if(clipped){
+      const candidate=L.LineUtil.closestPointOnSegment(centre,clipped[0],clipped[1]),delta=centre.distanceTo(candidate);
+      if(delta<distance){best=candidate;distance=delta;}
+    }
+    last=next;
+  }
+  return best?m.containerPointToLatLng(best):line.getCenter();
+}
 function iconMarker(latlng:L.LatLngExpression,className:string,content:HTMLElement,pane:string,size:number,height=size){
   return L.marker(latlng,{pane,keyboard:true,riseOnHover:true,icon:L.divIcon({className,html:content,iconSize:[size,height],iconAnchor:[size/2,height/2]})});
 }
@@ -39,6 +72,7 @@ function wmsEndpoint(source:string){
 export default function TrackMap(props:MapProps){
   const container=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),groups=useRef<Groups|null>(null);
   const current=useRef(props);current.current=props;
+  const activePopup=useRef<ActivePopup|null>(null);
   const lastFit=useRef(''),lastSelection=useRef<string|null>(null);
   const displayed=useRef<{tile:L.TileLayer.WMS;time:string;product:string}|null>(null);
   const [terrainError,setTerrainError]=useState(false),[flowError,setFlowError]=useState(false),[flowZoomed,setFlowZoomed]=useState(false);
@@ -51,7 +85,7 @@ export default function TrackMap(props:MapProps){
     const panes:{name:string;z:number;interactive?:boolean}[]=[
       {name:'terrain',z:210,interactive:false},{name:'drainage',z:360,interactive:false},
       {name:'weather',z:230,interactive:false},{name:'basin-snow',z:310},{name:'basin-outline',z:330},
-      {name:'railHalo',z:390,interactive:false},{name:'rail',z:420},{name:'structures',z:430},
+      {name:'railHalo',z:390,interactive:false},{name:'railHit',z:418},{name:'rail',z:420},{name:'structures',z:430},
       {name:'railLabels',z:450,interactive:false},{name:'gaugeMarkers',z:630},
     ];
     for(const pane of panes){const node=m.createPane(pane.name);node.style.zIndex=String(pane.z);if(pane.interactive===false)node.style.pointerEvents='none';}
@@ -66,6 +100,53 @@ export default function TrackMap(props:MapProps){
     resize?.observe(container.current);
     return ()=>{resize?.disconnect();m.remove();map.current=null;groups.current=null;};
   },[]);
+
+  useOfficialWeatherLayers(map,props.officialWeather);
+
+  function bindItem(layer:L.Layer,kind:MapFeature,id:string,label:string,showDetails:(position:L.LatLng)=>void,keyboard=true) {
+    const open=(position:L.LatLng)=>{
+      const m=map.current;
+      if (!m) return;
+      const facts=featureFacts(kind,id,{lat:position.lat,lon:position.lng},current.current);
+      if (!facts) return;
+      current.current.onInspectMapItem?.();
+      layer.closeTooltip();
+      const content=document.createElement('section');
+      content.className='rwp-popup-content';content.tabIndex=-1;
+      content.setAttribute('role','region');content.setAttribute('aria-label','Map item information');
+      const body=document.createElement('div');writeFacts(body,facts);
+      const button=document.createElement('button');button.type='button';button.textContent='More details';
+      content.append(body,button);
+      const popup=L.popup({className:'rwp-feature-popup',maxWidth:268,minWidth:190,maxHeight:Math.max(120,Math.min(240,m.getSize().y-95)),
+        autoPanPaddingTopLeft:L.point(12,52),autoPanPaddingBottomRight:L.point(12,15),closeButton:true})
+        .setLatLng(position).setContent(content).openOn(m);
+      activePopup.current={kind,id,position,layer:popup,facts:body,last:JSON.stringify(facts)};
+      button.addEventListener('click',()=>{m.closePopup(popup);showDetails(position);});
+      content.addEventListener('keydown',event=>{
+        if (event.key==='Escape') {
+          event.preventDefault();event.stopPropagation();m.closePopup(popup);
+          const target=(layer as L.Marker).getElement?.() as HTMLElement|undefined;
+          if(target?.isConnected)target.focus();else m.getContainer().focus();
+        }
+      });
+      content.focus({preventScroll:true});
+    };
+    const openFromKeyboard=()=>open(kind==='rail' && map.current ? visibleRailPosition(map.current,layer as L.Polyline) : layerPosition(layer));
+    layer.on('click',(event:L.LeafletMouseEvent)=>open(event.latlng??layerPosition(layer)));
+    if (!keyboard) return;
+    const enableKey=()=>accessible(layer as L.Marker|L.Path,label,openFromKeyboard);
+    if ((layer as L.Marker).getElement?.()) enableKey();else layer.once('add',enableKey);
+  }
+
+  useEffect(()=>{
+    const m=map.current,active=activePopup.current;
+    if(!active || !m) return;
+    if(!m.hasLayer(active.layer)){activePopup.current=null;return;}
+    const facts=featureFacts(active.kind,active.id,{lat:active.position.lat,lon:active.position.lng},props);
+    if (!facts || props.selection){m.closePopup(active.layer);activePopup.current=null;return;}
+    const key=JSON.stringify(facts);
+    if (key!==active.last){writeFacts(active.facts,facts);active.last=key;active.layer.update();}
+  });
 
   useEffect(()=>{
     const m=map.current;setTerrainError(false);if(!m||!props.showTerrain)return;
@@ -86,23 +167,24 @@ export default function TrackMap(props:MapProps){
     const m=map.current,group=groups.current?.rail;if(!m||!group)return;
     group.clearLayers();
     // Render each supplied feature independently. No connecting samples or disconnected chains.
-    L.geoJSON(props.network.tracks,{pane:'railHalo',interactive:false,style:{color:'#fff',weight:9,opacity:.96,lineCap:'round',lineJoin:'round'}}).addTo(group);
+    L.geoJSON(props.network.tracks,{pane:'railHalo',interactive:false,style:f=>({color:'#fff',weight:f?.properties.subdivision===props.subdivision?9:5,opacity:.87,lineCap:'round',lineJoin:'round'})}).addTo(group);
+    const attachRail=(feature:GeoJSON.Feature,layer:L.Layer,keyboard:boolean)=>{
+      const name=String(feature.properties?.subdivision??'Unnamed subdivision'),id=String(feature.properties?.id);
+      layer.bindTooltip(textNode(name+' subdivision'),{className:'rwp-map-tooltip',sticky:true});
+      bindItem(layer,'rail',id,name+' subdivision',position=>{
+        const click=current.current.onTrackClick;
+        if(click)click(id,position.lat,position.lng);else current.current.onSubdivision(name);
+      },keyboard);
+    };
+    // A touch can land just beside the visible line. Keep the hit target on the same chain.
+    L.geoJSON(props.network.tracks,{pane:'railHit',style:{weight:18,opacity:0},
+      onEachFeature:(f,layer)=>attachRail(f,layer,false)}).addTo(group);
     L.geoJSON(props.network.tracks,{
       pane:'rail',style:feature=>{
         const active=feature?.properties.subdivision===props.subdivision;
-        return {color:active?'#087e8b':'#283d48',weight:active?4.5:3,opacity:1,lineCap:'round',lineJoin:'round'};
-      },
-      onEachFeature:(feature,layer)=>{
-        const name=String(feature.properties.subdivision??'Unnamed subdivision');
-        const select=()=>current.current.onSubdivision(name);
-        layer.bindTooltip(textNode(`${name} subdivision`),{className:'rwp-map-tooltip',sticky:true});
-        layer.on('click',(event:L.LeafletMouseEvent)=>{
-          const click=current.current.onTrackClick;
-          if(click&&event.latlng)click(feature.properties.id,event.latlng.lat,event.latlng.lng);
-          else select();
-        });
-        layer.on('add',()=>accessible(layer as L.Path,`${name} subdivision`,select));
-      },
+        const background=!!props.subdivision&&!active;
+        return {color:active?'#087e8b':background?'#667876':'#283d48',weight:active?5.5:background?2.25:3,opacity:background?.72:1,lineCap:'round',lineJoin:'round'};
+      },onEachFeature:(f,layer)=>attachRail(f,layer,true),
     }).addTo(group);
   },[props.network,props.subdivision]);
 
@@ -117,9 +199,21 @@ export default function TrackMap(props:MapProps){
       for(const feature of features){
         const name=feature.properties.subdivision,active=name===props.subdivision;
         if(labelled.has(name)||(!active&&m.getZoom()<7&&feature.properties.role!=='core'))continue;
-        const coordinate=feature.geometry.coordinates[Math.floor(feature.geometry.coordinates.length/2)];
+        const coordinates=feature.geometry.coordinates,size=m.getSize();
+        let coordinate=coordinates[Math.floor(coordinates.length/2)];
         if(!coordinate)continue;
-        const latlng=L.latLng(coordinate[1],coordinate[0]),point=m.latLngToContainerPoint(latlng),size=m.getSize();
+        if(active){
+          // The full-chain midpoint can be outside the local phone view. Label a visible rail vertex.
+          const preferred=L.point(size.x*.77,size.y*.55),step=Math.max(1,Math.ceil(coordinates.length/140));
+          let shortest=Infinity;
+          for(let i=0;i<coordinates.length;i+=step){
+            const c=coordinates[i],screenPoint=m.latLngToContainerPoint([c[1],c[0]]);
+            if(screenPoint.x<55||screenPoint.x>size.x-55||screenPoint.y<65||screenPoint.y>size.y-45)continue;
+            const distance=screenPoint.distanceTo(preferred);
+            if(distance<shortest){shortest=distance;coordinate=c;}
+          }
+        }
+        const latlng=L.latLng(coordinate[1],coordinate[0]),point=m.latLngToContainerPoint(latlng);
         const box={x:point.x,y:point.y-17,w:name.length*7+36,h:25};
         if(point.x<10||point.y<30||point.x>size.x-10||point.y>size.y-35)continue;
         if(occupied.some(other=>Math.abs(box.x-other.x)<(box.w+other.w)/2&&Math.abs(box.y-other.y)<28))continue;
@@ -140,8 +234,7 @@ export default function TrackMap(props:MapProps){
       const marker=iconMarker([gauge.lat,gauge.lon],`rwp-gauge-marker${selected?' is-selected':''}`,textNode('G'),'gaugeMarkers',26).addTo(group);
       const label=`Gauge ${gauge.station} · ${gauge.name} · ${gauge.levelM===null?'level unavailable':`${fmt(gauge.levelM,3)} m`} · ${gauge.dischargeM3s===null?'flow unavailable':`${fmt(gauge.dischargeM3s,2)} m³/s`}`;
       marker.bindTooltip(textNode(label),{className:'rwp-map-tooltip',direction:'top',offset:[0,-12]});
-      const select=()=>current.current.onGauge?.(gauge.station);
-      marker.on('click',select);accessible(marker,label,select);
+      bindItem(marker,'gauge',gauge.station,label,()=>current.current.onGauge?.(gauge.station));
     }
   },[props.gauges,props.showGauges,props.selection]);
 
@@ -154,9 +247,8 @@ export default function TrackMap(props:MapProps){
       const estimate=props.snowpack?.basins.find(b=>b.station===station);
       const details=isSnow?` · ${estimate?.sweMm==null?'SWE unavailable':`${fmt(estimate.sweMm)} mm SWE`} · ${timeLabel(estimate?.time)} CST`:` · Gauge catchment${typeof feature.properties?.Area_km2==='number'?' · '+fmt(feature.properties.Area_km2)+' km²':''}`;
       const label=`${name} · ${station}${details}`;
-      const select=()=>current.current.onBasin?.(station);
       layer.bindTooltip(textNode(label),{className:'rwp-map-tooltip',sticky:true});
-      if(station){layer.on('click',select);layer.on('add',()=>accessible(layer as L.Path,label,select));}
+      if(station)bindItem(layer,isSnow?'snow':'basin',station,label,()=>current.current.onBasin?.(station));
     };
     if(props.showSnowpack)L.geoJSON(props.basins,{
       pane:'basin-snow',style:feature=>{
@@ -183,8 +275,8 @@ export default function TrackMap(props:MapProps){
         filter:feature=>feature.properties.kind!=='milepost'||m.getZoom()>=9||props.selection?.id===feature.properties.id,
         onEachFeature:(feature,layer)=>{
           const p=feature.properties,label=`${p.name||p.kind} · ${p.subdivision} · ${p.mp==null?'milepost unconfirmed':`calculated MP ${fmt(p.mp)}`}`;
-          const select=()=>current.current.onAsset?.(p.id);
-          layer.bindTooltip(textNode(label),{className:'rwp-map-tooltip'}).on('click',select).on('add',()=>accessible(layer as L.Path,label,select));
+          layer.bindTooltip(textNode(label),{className:'rwp-map-tooltip'});
+          bindItem(layer,'asset',p.id,label,()=>current.current.onAsset?.(p.id));
         },
       }).addTo(group);
     };draw();m.on('zoomend',draw);return()=>{m.off('zoomend',draw);group.clearLayers();};
@@ -194,8 +286,9 @@ export default function TrackMap(props:MapProps){
     const group=groups.current?.regional;if(!group)return;group.clearLayers();
     if(!props.showMajorBasins||!props.majorBasins)return;
     L.geoJSON(props.majorBasins,{pane:'basin-outline',style:{color:'#8e668c',weight:2,dashArray:'3 7',fillOpacity:.025},onEachFeature:(f,layer)=>{
-      const label=`${f.properties.name} · regional drainage division`,select=()=>current.current.onBasin?.(f.properties.id);
-      layer.bindTooltip(textNode(label),{className:'rwp-map-tooltip',sticky:true}).on('click',select).on('add',()=>accessible(layer as L.Path,label,select));
+      const label=`${f.properties.name} · regional drainage division`;
+      layer.bindTooltip(textNode(label),{className:'rwp-map-tooltip',sticky:true});
+      bindItem(layer,'regional',f.properties.id,label,()=>current.current.onBasin?.(f.properties.id));
     }}).addTo(group);
   },[props.majorBasins,props.showMajorBasins]);
 
@@ -205,8 +298,9 @@ export default function TrackMap(props:MapProps){
       const forecast=Boolean(props.temperatureForecasts),value=forecast?temperatureAt(props.temperatureForecasts?.[station.id],props.temperatureAt??props.now):station.temperatureC;
       const time=forecast?props.temperatureAt?.toISOString():station.observedAt;
       const label=`${station.name} · ${forecast?'Forecast':'Observed'} ${value==null?'unavailable':value.toFixed(1)+'°C'} · ${timeLabel(time)} CST`;
-      const marker=iconMarker([station.lat,station.lon],'rwp-temperature-marker'+(forecast?' is-forecast':''),textNode('🌡 '+(value==null?'—':value.toFixed(1)+'°C')),'gaugeMarkers',54,28).addTo(group),select=()=>current.current.onObservation?.(station.id);
-      marker.bindTooltip(textNode(label),{className:'rwp-map-tooltip'}).on('click',select);accessible(marker,label,select);
+      const marker=iconMarker([station.lat,station.lon],'rwp-temperature-marker'+(forecast?' is-forecast':''),textNode('🌡 '+(value==null?'—':value.toFixed(1)+'°C')),'gaugeMarkers',54,28).addTo(group);
+      marker.bindTooltip(textNode(label),{className:'rwp-map-tooltip'});
+      bindItem(marker,'station',station.id,label,()=>current.current.onObservation?.(station.id));
     }
   },[props.observations,props.showObservations,props.temperatureForecasts,props.temperatureAt?.getTime()]);
 
@@ -257,12 +351,18 @@ export default function TrackMap(props:MapProps){
   useEffect(()=>{
     const m=map.current;if(!m)return;
     const key=`${props.subdivision}:${props.fitRequest}`;
-    if(lastFit.current===key)return;
+    if(lastFit.current===key || props.focusLinkedSelection)return;
     const collection:FeatureCollection={type:'FeatureCollection',features:props.network.tracks.features.filter(feature=>!props.subdivision||props.fitRequest<0||feature.properties.subdivision===props.subdivision)};
     const bounds=L.geoJSON(collection).getBounds();
-    if(bounds.isValid())m.fitBounds(bounds,{padding:[55,60],maxZoom:11,animate:false});
+    if(bounds.isValid()){
+      const rail=props.network.samples.find(s=>s.subdivision===props.subdivision);
+      const focusLocal=props.focusRailOnPhone && !lastFit.current && props.fitRequest===0 && rail &&
+        m.getSize().x<=650 && m.getBoundsZoom(bounds,false,L.point(110,120))<9;
+      if(focusLocal)m.setView([rail.lat,rail.lon],9,{animate:false});
+      else m.fitBounds(bounds,{padding:[55,60],maxZoom:11,animate:false});
+    }
     lastFit.current=key;
-  },[props.network,props.subdivision,props.fitRequest]);
+  },[props.network,props.subdivision,props.fitRequest,props.focusLinkedSelection,props.focusRailOnPhone]);
 
   useEffect(()=>{
     const m=map.current;if(!m)return;
@@ -280,9 +380,10 @@ export default function TrackMap(props:MapProps){
     if(selection.kind==='observation'){const station=props.observations?.find(f=>f.id===selection.id);if(station)point=L.latLng(station.lat,station.lon);}
     if(point){
       lastSelection.current=key;
-      if(!m.getBounds().pad(-.12).contains(point))m.panTo(point,{animate:false});
+      if(props.focusLinkedSelection)m.setView(point,Math.max(11,m.getZoom()),{animate:false});
+      else if(!m.getBounds().pad(-.12).contains(point))m.panTo(point,{animate:false});
     }
-  },[props.selection,props.selected,props.network,props.gauges,props.basins,props.majorBasins,props.observations]);
+  },[props.selection,props.selected,props.network,props.gauges,props.basins,props.majorBasins,props.observations,props.focusLinkedSelection]);
 
   return <div className="track-map-shell">
     <div ref={container} className="track-map" role="region" aria-label="Interactive railway track and forecast map"/>

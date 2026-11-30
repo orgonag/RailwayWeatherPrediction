@@ -62,7 +62,7 @@ function installCachedFeeds(hydrologyResponse?: Promise<Response>) {
     return file === 'hydrology.json' && hydrologyResponse ? hydrologyResponse : Response.json(files[file]);
   });
 }
-beforeEach(() => {localStorage.clear();vi.setSystemTime(clock);vi.mocked(refreshLayerCatalog).mockResolvedValue(liveCatalog);});
+beforeEach(() => {window.history.replaceState(null,'','#map');localStorage.clear();vi.setSystemTime(clock);vi.mocked(refreshLayerCatalog).mockResolvedValue(liveCatalog);});
 afterEach(() => {cleanup();vi.unstubAllGlobals();vi.resetAllMocks();vi.useRealTimers();});
 
 it('retains a newer live catalog and selected forecast when a delayed cached feed finally completes', async () => {

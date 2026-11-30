@@ -1,5 +1,7 @@
 # Research carried into RWP
 
+The Washout studies page groups the dated replays and the AI social-warning illustration. Choose a case, then a municipal Facebook observation or agency advisory on X. The example uses that publication and the reviewed geographic match available for it. Expanding the AI option shows the evidence packet and the model connection status. Model output, when requested and available, is labelled separately. [Open Washout studies](https://orgonag.github.io/RailwayWeatherPrediction/#washout-studies)
+
 The user's hypothesis is that residents report water issues upstream before those conditions reach railway openings. RWP preserves this as a testable hypothesis, not an established capability.
 
 ## Birch Creek section and April 21 replay
