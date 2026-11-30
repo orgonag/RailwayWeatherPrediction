@@ -56,7 +56,7 @@ class BirchReplayDataTest(unittest.TestCase):
             self.assertTrue(source['method'].strip())
         minutes = []
         for share in history['shares']:
-            self.assertEqual(set(share), {'originalUrl', 'publishedAt', 'count'})
+            self.assertEqual(set(share) - {'context'}, {'originalUrl', 'publishedAt', 'count'})
             url, stamp = share['originalUrl'], instant(share['publishedAt'])
             self.assertIn(url, source_by_url)
             self.assertTrue(START <= stamp < END)
@@ -66,6 +66,20 @@ class BirchReplayDataTest(unittest.TestCase):
             self.assertGreater(share['count'], 0)
             minutes.append((stamp, url))
         self.assertEqual(minutes, sorted(set(minutes)))
+
+    def test_local_context_stays_on_the_evening_sandbag_request_share(self):
+        shares = read('public/data/birch-april21-amplification.json')['shares']
+        reports = read('public/data/birch-april21-search.json')['reviewed']
+        contextual = [s for s in shares if 'context' in s]
+        self.assertEqual(len(contextual), 1)
+        share = contextual[0]
+        stamp = START + timedelta(hours=21, minutes=35)
+        self.assertEqual(instant(share['publishedAt']), stamp)
+        parent = next(r for r in reports if r['sourceUrl'] == share['originalUrl'])
+        self.assertEqual(parent['hazard'], 'Sandbagging response')
+        self.assertEqual(share['count'], 1)
+        self.assertEqual(share['context'], 'The sharer described flooding and a busy night in Foam Lake. The affected location was unspecified.')
+        self.assertFalse(any(instant(r['publishedAt']) == stamp for r in reports))
 
     def test_replay_checkpoints_do_not_include_later_public_shares(self):
         history = read('public/data/birch-april21-amplification.json')

@@ -89,8 +89,14 @@ export default function BirchSection() {
   const noon = water.find(r => Date.parse(r.at) === SECTION_START + 12*3_600_000);
   const comparison = noon && latest && noon!==latest && noon.flow!==null ? noon : before;
   const withArea = reports.some((r,i) => classes[i]==='area' && r.areaId===ELFROS_AREA);
-  const milestones = useMemo(() => Array.from(new Set([0,12*60,...(search.data?.reviewed ?? []).map(r => Math.ceil((Date.parse(r.publishedAt)-SECTION_START)/60000)),
-    23*60+59])).filter(n=>n>=0 && n<=1439).sort((a,b)=>a-b), [search.data]);
+  const milestones = useMemo(() => {
+    const publicationTimes = [
+      ...(search.data?.reviewed ?? []).map(r => r.publishedAt),
+      ...(amplification.data?.shares ?? []).filter(s => s.context).map(s => s.publishedAt),
+    ];
+    const minutes = publicationTimes.map(time => Math.ceil((Date.parse(time)-SECTION_START)/60000));
+    return [...new Set([0,12*60,22*60+30,1439,...minutes])].filter(n=>n>=0 && n<=1439).sort((a,b)=>a-b);
+  }, [search.data,amplification.data]);
   useEffect(() => {
     if (!playing || !isReplay) return;
     if (minute >= 1439) {setPlaying(false); return;}
@@ -161,25 +167,32 @@ export default function BirchSection() {
           {search.failed && <p role="status">Search update unavailable. <button onClick={search.retry}>Retry search</button></p>}
           {!isReplay && search.data && <p>Last checked {timeLabel(search.data.checkedAt)} CST{Date.now()-Date.parse(search.data.checkedAt)>6*3_600_000?' · overdue':''}.</p>}
           {search.data && !reports.length && <p>No dated original in the reviewed set for this window.</p>}
-          {reports.map((r,i)=><article className="birch-post" key={r.sourceUrl}>
+          {reports.map((r,i)=>{
+            const publisherShares = shares.filter(s=>s.originalUrl===r.sourceUrl);
+            return <article className="birch-post" key={r.sourceUrl}>
             <div><strong>{r.sourceLabel || r.location}</strong><span className={'birch-route '+classes[i]}>{routingLabels[classes[i]]}</span></div>
             <small>Published {isReplay ? sectionClock(r.publishedAt) : timeLabel(r.publishedAt)} CST</small>
             <p>{r.summary}</p><a href={r.sourceUrl} target="_blank" rel="noreferrer">{r.sourceUrl===r.originalUrl ? 'Original post' : 'Publisher’s share'} ↗</a>
             {r.sourceUrl!==r.originalUrl && <> · <a href={r.originalUrl} target="_blank" rel="noreferrer">Same underlying notice ↗</a></>}
-            {shares.some(s=>s.originalUrl===r.sourceUrl) && <details className="birch-shares">
-              <summary>Public reshares by this time ({shares.filter(s=>s.originalUrl===r.sourceUrl).reduce((n,s)=>n+s.count,0)})</summary>
-              <p>{shares.filter(s=>s.originalUrl===r.sourceUrl).map(s=>sectionClock(s.publishedAt)+(s.count>1?' × '+s.count:'')).join(' · ')} CST</p>
+            {publisherShares.filter(s=>s.context).map(s=><p key={s.publishedAt}>
+              <strong>{sectionClock(s.publishedAt)} CST · Public reshare</strong><br/>{s.context}
+            </p>)}
+            {!!publisherShares.length && <details className="birch-shares">
+              <summary>Public reshares by this time ({publisherShares.reduce((n,s)=>n+s.count,0)})</summary>
+              <p>{publisherShares.map(s=>sectionClock(s.publishedAt)+(s.count>1?' × '+s.count:'')).join(' · ')} CST</p>
               <small>Verified in this publisher’s public share history. Each copy links back to the same underlying notice.</small>
             </details>}
-          </article>)}
+          </article>;})}
           {isReplay && <p className="birch-note">Counts cover the public posts we could verify. Replay uses publication and measurement times. Historical app receipt times are unknown. Drainage uses mapping available today.</p>}
           <p><a href="#field-report">Save a public link for review on this device ↗</a></p>
           {search.data && <SearchCoverage data={search.data} asOf={cutoff}/>}
           {isReplay && <details className="birch-coverage"><summary>Highway 16 photo and search limits</summary>
-            <p>The April 21 Elfros notice named no road. The municipality published a separate photo of flooding on Highway 16 east of Highway 35 on June 30. We could not verify an April 21 original showing water beside the railway.</p>
+            <p>The April 21 Elfros notice named no road. We could not verify an April 21 original showing water beside the railway.</p>
+            <p>The Saskatchewan Highway Hotline posted a washout photo April 22 at 3:00 p.m. CST. Water was eroding a road edge. The caption gives no location and the railway cannot be identified in the image. <a href="https://www.facebook.com/photo/?fbid=1408769087959228&amp;set=a.253102363525912" target="_blank" rel="noreferrer">April 22 Highway Hotline photo ↗</a></p>
+            <p>The Hotline’s 4:00 p.m. April 21 post warned of wind, freezing rain and snow across the province. <a href="https://www.facebook.com/SaskatchewanHighwayHotline/posts/pfbid02G9ASV3UfHpeatuTV2YUHdNS2BuMiP6xWMoEEqYhSj3ewTmcTQzFFSu36mk3rCiNcl" target="_blank" rel="noreferrer">April 21 weather advisory ↗</a></p>
+            <p>The municipality identified a separate June 30 photo as Highway 16 east of Highway 35. <a href="https://www.facebook.com/permalink.php?story_fbid=pfbid02XzGvjTgpcGH1Q3usJJ2q4WqCMDvLCpYnLQ13R89C1Cgae4hKTh4afzTa39pJeWF8l&id=100076425725712" target="_blank" rel="noreferrer">June 30 municipal photo ↗</a></p>
             <p>Share totals include only publicly visible, dated copies found in the publishers’ share histories. Additional posts may have been private, removed or missed by search.</p>
             <p><a href="https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/share-history.md" target="_blank" rel="noreferrer">How the public shares were counted ↗</a></p>
-            <a href="https://www.facebook.com/permalink.php?story_fbid=pfbid02XzGvjTgpcGH1Q3usJJ2q4WqCMDvLCpYnLQ13R89C1Cgae4hKTh4afzTa39pJeWF8l&id=100076425725712" target="_blank" rel="noreferrer">June 30 municipal photo ↗</a>
           </details>}
         </section>
       </div>
