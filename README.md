@@ -10,7 +10,7 @@ A map-first railway weather workspace for **Hardisty → Wilkie → Sutherland �
 
 North of Tisdale, select one of four Armley bridge candidates to see its drainage evidence. Move the replay clock from April 28 through May 7, 2026 to see which reports had been published and how the Carrot River gauge was changing. [Open the Armley bridge replay](https://orgonag.github.io/RailwayWeatherPrediction/#armley-section)
 
-See when a high-flow watch would first have appeared for Birch Creek and each Armley bridge, and whether Facebook or X would have brought it forward. Change the historical flow percentile to see how the result depends on the watch rule. [Compare crossing warnings](https://orgonag.github.io/RailwayWeatherPrediction/#compare-crossings)
+See when a public water advisory or a local flooding report would have given the railway a reason to inspect the Birch Creek and Armley track sections, even without a gauge. Compare those times with gauge readings, or switch to the evidence for individual crossings. [Compare section inspection watches](https://orgonag.github.io/RailwayWeatherPrediction/#compare-crossings)
 
 **Source:** https://github.com/orgonag/RailwayWeatherPrediction
 

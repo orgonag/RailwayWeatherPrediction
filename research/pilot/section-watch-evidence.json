@@ -1,0 +1,254 @@
+{
+  "birch": {
+    "label": "Birch Creek · Wynyard MP 99–100",
+    "scope": "One mapped crossing. Local notices can flag this mile of track where their reported area overlaps its upstream drainage.",
+    "publicSources": {
+      "wsa-apr17-outlook": {
+        "at": "2026-04-17T15:00:00Z",
+        "platform": "WSA",
+        "label": "WSA spring runoff outlook",
+        "detail": "WSA issued an updated spring outlook for central and east-central Saskatchewan.",
+        "url": "https://wsask.ca/water-security-agency-issues-april-update-to-2026-spring-runoff-outlook/"
+      },
+      "wsa-apr18-advisory": {
+        "at": "2026-04-18T15:56:03Z",
+        "platform": "WSA",
+        "label": "WSA issues a high-flow advisory",
+        "detail": "WSA issued a high-flow advisory for the coming week. The website was subsequently edited.",
+        "url": "https://wsask.ca/wsa-issues-high-flow-advisory-for-early-next-week/"
+      }
+    },
+    "items": [
+      {
+        "key": "wsa-apr17-outlook",
+        "kind": "outlook",
+        "footprint": "The outlook covers the wider Wynyard area. It gives a seasonal runoff expectation.",
+        "affected": [
+          "Wynyard MP 99–100"
+        ],
+        "watch": false
+      },
+      {
+        "key": "https://x.com/i/status/2045156594007367833",
+        "kind": "outlook",
+        "footprint": "WSA shared the same regional spring outlook on X.",
+        "affected": [
+          "Wynyard MP 99–100"
+        ],
+        "watch": false
+      },
+      {
+        "key": "wsa-apr18-advisory",
+        "kind": "advisory",
+        "footprint": "The publication time establishes the advisory headline. The first preserved copy of the map tied to a timed public message appeared 16 minutes later on X.",
+        "affected": [],
+        "watch": false
+      },
+      {
+        "key": "https://x.com/i/status/2045535917574943207",
+        "kind": "advisory",
+        "footprint": "WSA’s high-flow map covers the Elfros rail section. The agency warned of high flows in central Saskatchewan during the coming week.",
+        "affected": [
+          "Wynyard MP 99–100"
+        ],
+        "watch": true
+      },
+      {
+        "key": "https://www.facebook.com/permalink.php?story_fbid=pfbid025TcbqJsCeofJ21yiPgYEi2xnL99z7oNrdZFzNg5wSfUknsnApPu9hz7cbqRueWzWl&id=100076425725712",
+        "kind": "local",
+        "footprint": "The RM of Elfros overlaps 123.5 km² (17.6%) of the mapped upstream area and part of the study mile. This water-over-roads notice gives no road location.",
+        "affected": [
+          "Wynyard MP 99–100"
+        ],
+        "watch": true,
+        "waterExplicit": true
+      }
+    ]
+  },
+  "armley": {
+    "label": "Armley · Tisdale MP 114–117",
+    "scope": "Four candidate structures lie in this section. Three have separate mapped upstream areas. B4 is included in an area inspection because it lies on this track, and its drainage is unresolved.",
+    "items": [
+      {
+        "key": "wsa-apr28",
+        "kind": "advisory",
+        "footprint": "Initial bulletin headline established an advisory. The footprint at initial publication is unverified.",
+        "affected": [],
+        "watch": false
+      },
+      {
+        "key": "wsa-apr28-x",
+        "kind": "advisory",
+        "footprint": "The original WSA map attached to this X post includes the Armley section between Melfort and Nipawin. It covers a broad region.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true
+      },
+      {
+        "key": "wsa-apr28",
+        "kind": "advisory",
+        "footprint": "This version explicitly names Tisdale, Melfort and Nipawin. The geography was already visible on the earlier X map.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true,
+        "revisionAt": "2026-04-28T22:24:52Z"
+      },
+      {
+        "key": "connaught-road-maps",
+        "kind": "local",
+        "footprint": "The RM of Connaught contains the section and overlaps B1 (40.1%), B2 (100%) and B3 (2.8%) by upstream area. B4 is in the section and its drainage is unresolved. The maps add a local closure cue under the April 28 advisory. The caption gives no cause or exact closed segments.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true,
+        "waterExplicit": false,
+        "requiresAdvisory": "wsa-apr28-x"
+      },
+      {
+        "key": "connaught-hwy335",
+        "kind": "local",
+        "footprint": "The RM reports a washout west of Armley and water across roads. The washout distance was still unknown when the post appeared.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true,
+        "waterExplicit": true
+      },
+      {
+        "key": "hotline-hwy335",
+        "kind": "refinement",
+        "footprint": "The subsequently reported distance gives an estimated 1 km search radius intersecting two separate catchments, B1 and B3. The actual washout site remains uncertain.",
+        "affected": [
+          "B1 and B3 candidate catchments"
+        ],
+        "watch": true
+      },
+      {
+        "key": "wsa-may4",
+        "kind": "advisory",
+        "footprint": "The initial bulletin names the Carrot River. B3 is the mapped mainstem crossing. B1 and B2 drain independently into the downstream river.",
+        "affected": [
+          "B3 · Carrot River main stem"
+        ],
+        "watch": true
+      },
+      {
+        "key": "connaught-evacuations",
+        "kind": "local",
+        "footprint": "The RM of Connaught intersects all three delineated catchments. It covers B1 (40.1%), B2 (100%) and B3 (2.8%) by upstream area. B4 is geographically in the section and its drainage is unresolved. The notice applies to the municipality.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true,
+        "waterExplicit": true
+      },
+      {
+        "key": "may4-press-briefing",
+        "kind": "refinement",
+        "footprint": "The reported inflows were near Armley on the Carrot River. B3 is the principal river crossing.",
+        "affected": [
+          "B3 · Carrot River main stem"
+        ],
+        "watch": true
+      },
+      {
+        "key": "connaught-closure-map",
+        "kind": "local",
+        "footprint": "The map covers the municipality containing the section. WSA had issued a Carrot River high-flow advisory that morning and the RM had issued its flood evacuation notice by posting time. The map caption does not identify a particular flooded rail location.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true,
+        "waterExplicit": false,
+        "requiresAdvisory": "wsa-may4"
+      },
+      {
+        "key": "wsa-may4",
+        "kind": "refinement",
+        "footprint": "The revised bulletin describes high flows in the headwaters and downstream propagation through the Carrot system.",
+        "affected": [
+          "B3 · Carrot River main stem"
+        ],
+        "watch": true,
+        "revisionAt": "2026-05-05T01:29:13Z"
+      },
+      {
+        "key": "connaught-north-of-335",
+        "kind": "local",
+        "footprint": "The RM identifies its hardest-hit area north of Highway 335. All four candidates lie north of this road within the municipality.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true,
+        "waterExplicit": true
+      },
+      {
+        "key": "traveller-hwy35",
+        "kind": "refinement",
+        "footprint": "The reported approach is near the Carrot River crossing at Armley Corner. The post leaves the exact observation site unresolved.",
+        "affected": [
+          "Armley Carrot River vicinity"
+        ],
+        "watch": true
+      },
+      {
+        "key": "may6-wsa-news",
+        "kind": "refinement",
+        "footprint": "The reported forecast explicitly covers the Armley reach of the Carrot River.",
+        "affected": [
+          "B3 · Carrot River main stem"
+        ],
+        "watch": true
+      },
+      {
+        "key": "connaught-another-wave",
+        "kind": "refinement",
+        "footprint": "The municipality containing this section relayed a renewed WSA forecast. This is a forecast of additional water.",
+        "affected": [
+          "Tisdale MP 114–117"
+        ],
+        "watch": true
+      },
+      {
+        "key": "may7-morning-conditions",
+        "kind": "refinement",
+        "footprint": "The published river update identifies the Armley area on the Carrot River.",
+        "affected": [
+          "B3 · Carrot River main stem"
+        ],
+        "watch": true
+      },
+      {
+        "key": "may7-press-briefing",
+        "kind": "refinement",
+        "footprint": "The briefing describes the upper Carrot and conditions near the Armley gauge downstream of the crossings.",
+        "affected": [
+          "B3 · Carrot River main stem"
+        ],
+        "watch": true
+      }
+    ],
+    "priorRegionalContexts": [
+      {
+        "at": "2026-04-18T16:12:21Z",
+        "platform": "X",
+        "label": "WSA high-flow map includes Armley",
+        "detail": "The April 18 agency map includes this section and supported an inspection watch during the earlier forecast period. April 28 updates the regional outlook for the next melt.",
+        "url": "https://x.com/WSASK/status/2045535917574943207",
+        "scope": "Earlier regional advisory"
+      },
+      {
+        "at": "2026-04-23T21:14:00Z",
+        "timeBasis": "public-by",
+        "platform": "SPSA",
+        "label": "Saskatchewan confirms the earlier high-flow advisory included Tisdale",
+        "detail": "The provincial release describes rising water across the advisory area and names Tisdale. The release gives a date only. CJME had reported on the release by 3:14 p.m. CST on April 23. The agency’s 11 a.m. reference describes conditions.",
+        "url": "https://www.saskatchewan.ca/government/news-and-media/2026/april/23/spsa-providing-support-as-flooding-impacts-saskatchewan-communities",
+        "confirmationUrl": "https://www.cjme.com/2026/04/23/public-safety-agency-says-several-communities-seeing-spring-flooding/",
+        "scope": "Regional advisory follow-up"
+      }
+    ]
+  }
+}

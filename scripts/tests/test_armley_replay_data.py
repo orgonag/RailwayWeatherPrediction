@@ -59,8 +59,10 @@ class ArmleyReplayTest(unittest.TestCase):
                 self.assertEqual(versions, sorted(set(versions)))
                 self.assertTrue(all(r['publishedAt'] < v < self.archive['endExclusive'] for v in versions))
         social = [r for r in self.reports if r['kind'] == 'social']
-        self.assertEqual(Counter(r['scope'] for r in social), {'local': 7, 'regional': 4})
-        self.assertTrue(all('www.facebook.com/' in r['sourceUrl'] for r in social))
+        self.assertEqual(Counter(r['scope'] for r in social), {'local': 7, 'regional': 5})
+        self.assertEqual(sum('www.facebook.com/' in r['sourceUrl'] for r in social), 11)
+        x_post, = [r for r in social if 'x.com/' in r['sourceUrl']]
+        self.assertEqual(x_post['canonicalUrl'], self.by_id['wsa-apr28']['sourceUrl'])
 
     def test_cutoffs_preserve_observations_edits_and_scene_precision(self):
         firsthand = self.by_id['traveller-hwy35']

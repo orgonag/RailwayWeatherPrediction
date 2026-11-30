@@ -11,19 +11,31 @@ type Crossing = {
   id:string; label:string; gaugeStatus:Status; gaugeAt:string|null; combinedStatus:Status; combinedAt:string|null;
   gainMinutes:number|null; gaugeEvidence:string; socialEvidence:string; socialUrl?:string|null;
 };
-type Context = {at:string; platform:string; label:string; detail:string; url:string; scope?:string};
+type Context = {at:string; platform:string; label:string; detail:string; url:string; scope?:string; timeBasis?:'public-by';confirmationUrl?:string};
 type Percentile = 80|90|95;
 const percentiles:Percentile[] = [80,90,95];
 type EarlierContext = Context & {minutesBeforeGauge:number};
-type Scenario = {percentile:Percentile;thresholdM3s:number;crossings:Crossing[];earlierContext?:EarlierContext|null};
+type SectionEvent = Context & {
+  id:string; kind:'outlook'|'advisory'|'local'|'refinement'; affected:string[]; footprint:string; watch:boolean;
+};
+type SectionWatch = {
+  label:string; scope:string; events:SectionEvent[]; firstPublic:SectionEvent|null; firstRegional:SectionEvent|null;
+  firstLocal:SectionEvent|null; firstSocial:SectionEvent|null; firstLocalWater?:SectionEvent|null;
+};
+type SectionTiming = {
+  gaugeStatus:Status; gaugeAt:string|null; combinedStatus:Status; combinedAt:string|null;
+  combinedSource:'gauge'|'public'|'both'|null; gainMinutes:number|null;
+};
+type Scenario = {percentile:Percentile;thresholdM3s:number;crossings:Crossing[];earlierContext?:EarlierContext|null;sectionWatch?:SectionTiming};
 type Study = {
   id:string; name:string; startAt:string; endExclusive:string; replayHash:string; station:string;
   gaugeRelation:string; gaugeSourceUrl:string; socialCounts:{facebook:number;x:number};
-  context:Context[]; priorRegionalContext?:Context|null; coverage:string; baseline:{validDays:number;expectedDays:number;years:number[];sourceUrl:string};
-  sensitivity:Scenario[];
+  context:Context[]; priorRegionalContext?:Context|null; priorRegionalContexts?:Context[];
+  coverage:string; baseline:{validDays:number;expectedDays:number;years:number[];sourceUrl:string};
+  sensitivity:Scenario[]; sectionWatch?:SectionWatch;
 };
 type Comparison = {
-  schemaVersion:1; timezone:'America/Regina'; rule:{label:string;description:string;socialRule:string};
+  schemaVersion:1; timezone:'America/Regina'; rule:{label:string;description:string;socialRule:string;sectionRule?:string};
   notes:string[]; sites:Study[];
 };
 
@@ -35,12 +47,17 @@ function validResult(status:Status, at:string|null) {
   if (status==='incomplete') return at===null || dated(at);
   return hasTime(status) ? dated(at) : ['no-flag','unresolved'].includes(status) && at===null;
 }
+function validSectionEvent(e:SectionEvent) {
+  return !!e && [e.id,e.label,e.platform,e.footprint,e.detail].every(text) && dated(e.at) && safePublicUrl(e.url)
+    && ['outlook','advisory','local','refinement'].includes(e.kind) && typeof e.watch==='boolean'
+    && Array.isArray(e.affected) && e.affected.every(text);
+}
 const replayLinks:Record<string,string> = {birch:'#birch-section',armley:'#armley-section'};
 
 export function parseComparison(raw:unknown):Comparison|null {
   const d=raw as Comparison|null;
   if (!d || d.schemaVersion!==1 || d.timezone!=='America/Regina' || !d.rule ||
-    ![d.rule.label,d.rule.description,d.rule.socialRule].every(text) ||
+    ![d.rule.label,d.rule.description,d.rule.socialRule].every(text) || (d.rule.sectionRule!==undefined && !text(d.rule.sectionRule)) ||
     !Array.isArray(d.notes) || !d.notes.every(text) || !Array.isArray(d.sites) || d.sites.length!==2) return null;
   for (const s of d.sites) {
     if (!s || !Object.hasOwn(replayLinks,s.id) || s.replayHash!==replayLinks[s.id] || !dated(s.startAt) ||
@@ -52,19 +69,28 @@ export function parseComparison(raw:unknown):Comparison|null {
       !count(s.baseline.validDays) || !count(s.baseline.expectedDays) || !Array.isArray(s.baseline.years) ||
       !s.baseline.years.length || !s.baseline.years.every(Number.isInteger) || !Array.isArray(s.sensitivity) ||
       s.sensitivity.length!==percentiles.length || !percentiles.every(p=>s.sensitivity.some(sc=>sc?.percentile===p))) return null;
+    const section=s.sectionWatch;
+    if (section!==undefined && (!section || !text(section.label) || !text(section.scope) || !Array.isArray(section.events) ||
+      !section.events.every(validSectionEvent) || ![section.firstPublic,section.firstRegional,section.firstLocal,section.firstSocial]
+        .every(e=>e===null || validSectionEvent(e)) ||
+      (section.firstLocalWater!=null && !validSectionEvent(section.firstLocalWater)))) return null;
     for (const scenario of s.sensitivity) {
       if (!Number.isFinite(scenario.thresholdM3s) || !Array.isArray(scenario.crossings) || !scenario.crossings.length ||
         scenario.crossings.some(c=>!c || ![c.id,c.label,c.gaugeEvidence,c.socialEvidence].every(text) ||
         !validResult(c.gaugeStatus,c.gaugeAt) || !validResult(c.combinedStatus,c.combinedAt) ||
         (c.gainMinutes!==null && !Number.isFinite(c.gainMinutes)) ||
         (c.socialUrl!=null && !safePublicUrl(c.socialUrl)))) return null;
+      const watch=scenario.sectionWatch;
+      if (section && (!watch || !validResult(watch.gaugeStatus,watch.gaugeAt) || !validResult(watch.combinedStatus,watch.combinedAt) ||
+        ![null,'gauge','public','both'].includes(watch.combinedSource) || (watch.gainMinutes!==null && !Number.isFinite(watch.gainMinutes)))) return null;
       const e=scenario.earlierContext;
       if (e && (!dated(e.at) || ![e.label,e.platform,e.detail].every(text) || !safePublicUrl(e.url) ||
         !Number.isFinite(e.minutesBeforeGauge) || e.minutesBeforeGauge<=0)) return null;
     }
-    const events=s.priorRegionalContext?[...s.context,s.priorRegionalContext]:s.context;
+    if (s.priorRegionalContexts!==undefined && !Array.isArray(s.priorRegionalContexts)) return null;
+    const events=[...s.context,...(s.priorRegionalContexts??[]),...(s.priorRegionalContext?[s.priorRegionalContext]:[])];
     if (events.some(e=>!e || !dated(e.at) || ![e.platform,e.label,e.detail].every(text) ||
-      !safePublicUrl(e.url))) return null;
+      !safePublicUrl(e.url) || (e.confirmationUrl!==undefined && !safePublicUrl(e.confirmationUrl)))) return null;
   }
   return new Set(d.sites.map(s=>s.id)).size===2 ? d : null;
 }
@@ -89,6 +115,69 @@ function dateRange(study:Study) {
 }
 
 type Result = {site:Study;scenario:Scenario};
+function EventTime({item}:{item:SectionEvent}) {
+  return <time dateTime={item.at}>{timeLabel(item.at)}</time>;
+}
+function EventSource({item}:{item:SectionEvent}) {
+  return <a href={item.url} target="_blank" rel="noreferrer">{item.label} ↗</a>;
+}
+function SocialTime({event,timing}:{event:SectionEvent|null;timing:SectionTiming}) {
+  if (!event) return <>No qualifying post</>;
+  const minutes=timing.gaugeAt && timing.gaugeStatus==='flagged'
+    ? Math.round((Date.parse(timing.gaugeAt)-Date.parse(event.at))/60000) : null;
+  return <><a href={event.url} target="_blank" rel="noreferrer" aria-label={event.platform+' · '+event.label}><EventTime item={event}/></a>
+    <small>{event.platform}{minutes!==null && (minutes===0?' · Same time as gauge':' · '+duration(minutes)+(minutes>0?' before gauge':' after gauge'))}</small></>;
+}
+function SectionResults({site,scenario}:Result) {
+  const watch=site.sectionWatch, timing=scenario.sectionWatch;
+  if (!watch || !timing) return <p>{site.name} section evidence is unavailable in this archive.</p>;
+  const first=watch.firstPublic;
+  const local=watch.firstLocalWater===undefined ? watch.firstLocal : watch.firstLocalWater;
+  const earlierDisruption=watch.firstLocal && watch.firstLocal.id!==local?.id ? watch.firstLocal : null;
+  const beforeWindow=site.priorRegionalContexts??(site.priorRegionalContext?[site.priorRegionalContext]:[]);
+  const outlook=watch.firstRegional?.kind==='outlook' && !watch.firstRegional.watch ? watch.firstRegional : null;
+  const kinds={outlook:'Regional outlook',advisory:'Advisory',local:'Local report',refinement:'Location update'};
+  const sectionName=watch.label.startsWith(site.name+' · ') ? watch.label.slice(site.name.length+3) : watch.label;
+  return <article className="inspection-card" aria-label={site.name+' inspection watch'}>
+    <header><div><h3>{site.name}</h3><p>{sectionName} · {dateRange(site)}</p></div><a href={site.replayHash} aria-label={'Open '+site.name+' replay map'}>Map <ArrowUpRight size={14}/></a></header>
+    <div className="inspection-first">
+      <h4>First watch without a gauge in the study window</h4>
+      {first ? <><strong><EventTime item={first}/></strong><p>{first.footprint}</p>
+        <p className="inspection-source">{first.platform} · <EventSource item={first}/></p></>
+        : <p>No qualifying public report found in the study window.</p>}
+    </div>
+    <dl className="inspection-clocks">
+      <div><dt>Facebook and X only</dt><dd><SocialTime event={watch.firstSocial} timing={timing}/></dd></div>
+      <div><dt>Gauge only</dt><dd>{flagTime(timing.gaugeStatus,timing.gaugeAt)}</dd></div>
+      <div><dt>Gauge and public reports</dt><dd>{flagTime(timing.combinedStatus,timing.combinedAt)}</dd></div>
+      <div><dt>Time gained by adding public reports</dt><dd>{difference(timing.gainMinutes)}</dd></div>
+    </dl>
+    {beforeWindow.length>0 && <div className="inspection-outlook"><h4>Regional warnings before this study</h4>
+      {beforeWindow.map(e=><p key={e.at+e.url}><strong>{e.timeBasis==='public-by' && 'By '}<time dateTime={e.at}>{timeLabel(e.at)}</time></strong> · {e.detail}{' '}
+        <a href={e.url} target="_blank" rel="noreferrer">{e.label} ↗</a>{e.confirmationUrl && <> · <a href={e.confirmationUrl} target="_blank" rel="noreferrer">Contemporary report ↗</a></>}</p>)}
+    </div>}
+    <div className="inspection-local"><h4>{watch.firstLocalWater===undefined?'First local report':'First local water report'}</h4>
+      {local ? <><p><strong><EventTime item={local}/></strong> · {local.platform}</p><p>{local.detail}</p>
+        <p>{local.footprint}</p><EventSource item={local}/></> : <p>No local {watch.firstLocalWater!==undefined && 'water '}report found in the study window.</p>}
+    </div>
+    {earlierDisruption && <div className="inspection-outlook"><strong>{local?'Earlier local disruption':'Local disruption'}</strong> · <EventTime item={earlierDisruption}/>
+      <p>{earlierDisruption.footprint} <EventSource item={earlierDisruption}/></p></div>}
+    {outlook && <p className="inspection-outlook"><strong>Earlier regional heads-up</strong> · <EventTime item={outlook}/>.{' '}<EventSource item={outlook}/></p>}
+    <details className="inspection-timeline"><summary>Section evidence and locations</summary>
+      <p>{dateRange(site)} · {watch.scope}</p>
+      <p>{site.socialCounts.facebook} Facebook {site.socialCounts.facebook===1?'post':'posts'} and {site.socialCounts.x} X {site.socialCounts.x===1?'post':'posts'} reviewed.</p>
+      <ol>{[...watch.events].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map(e=><li key={e.id}>
+        <small><EventTime item={e}/> · {kinds[e.kind]} · {e.platform}</small><strong>{e.label}</strong>
+        <p>{e.detail}</p><p>{e.footprint}</p>
+        {e.affected.length>0 && <p>Inspection area · {e.affected.join(', ')}</p>}
+        <a href={e.url} target="_blank" rel="noreferrer">View source ↗</a>
+      </li>)}</ol>
+      <p>{site.gaugeRelation} The {scenario.percentile}th-percentile gauge threshold is {scenario.thresholdM3s.toLocaleString('en-CA',{maximumFractionDigits:3})} m³/s.</p>
+      <p>{site.coverage} <a href={site.gaugeSourceUrl} target="_blank" rel="noreferrer">Gauge source ↗</a></p>
+    </details>
+  </article>;
+}
+
 function FirstFlags({results}:{results:Result[]}) {
   const [open,setOpen]=useState<string|null>(null);
   const all=results.flatMap(r=>r.scenario.crossings);
@@ -164,26 +253,40 @@ function StudyEvidence({site:s,scenario}:Result) {
 export default function CrossingComparison() {
   const {data,failed,retry}=useDataFile('crossing-comparison.json',parseComparison);
   const [percentile,setPercentile]=useState<Percentile>(90);
+  const [view,setView]=useState<'section'|'crossing'>('section');
   const results=data?.sites.map(site=>({site,scenario:site.sensitivity.find(s=>s.percentile===percentile)!}))??[];
+  const hasSections=results.some(r=>r.site.sectionWatch);
+  const sectionView=hasSections && view==='section';
   return <main className="birch-page comparison-page"><div className="birch-wrap">
     <nav className="birch-nav" aria-label="Map navigation"><a href="#"><ArrowLeft size={16}/> Railway map</a></nav>
     <header className="birch-title"><div><p className="birch-kicker">Spring 2026 · Saskatchewan CST</p>
       <h1>Birch Creek and Armley</h1>
-      <p>This replay tests a proposed gauge watch against the spring floods. The app had no gauge alert configured at the time.</p>
+      <p>When did public reports and river flows first give a reason to inspect each track section?</p>
     </div></header>
     {data ? <>
+      {hasSections && <div className="inspection-view birch-tabs" role="group" aria-label="Inspection scope">
+        <button type="button" aria-pressed={view==='section'} onClick={()=>setView('section')}>Track sections</button>
+        <button type="button" aria-pressed={view==='crossing'} onClick={()=>setView('crossing')}>Specific crossings</button>
+      </div>}
       <fieldset className="comparison-controls"><legend>Historical flow percentile</legend>
         {percentiles.map(p=><label key={p}><input type="radio" name="flow-percentile" checked={percentile===p}
           aria-label={p+'th percentile'} onChange={()=>setPercentile(p)}/>{p}th</label>)}
       </fieldset>
-      <FirstFlags results={results}/>
+      {sectionView ? <section aria-labelledby="inspection-watches">
+        <h2 id="inspection-watches">Inspection watches by section</h2>
+        <p className="comparison-outcome">A near-term advisory covering the drainage area or a local report of flooding can prompt a section inspection. A broad seasonal outlook provides an earlier heads-up.</p>
+        <div className="inspection-studies">{results.map(r=><SectionResults key={r.site.id} {...r}/>)}</div>
+        <p className="inspection-coverage">Search coverage is partial. Times show when reports became public or gauges recorded a reading. Actual alert delivery, inspections and rail impact times are unknown.</p>
+      </section> : <><FirstFlags results={results}/>
       <section className="comparison-rule" aria-label="Replay rule"><h2>How a crossing earns a flag</h2>
         <p>{data.rule.description}</p><p>{data.rule.socialRule}</p>
         <p>Search coverage is partial. Gauge times mark observations, and post times mark publication. Historical app receipt and rail impact times are unknown.</p></section>
       <section aria-label="Evidence by study"><h2>Evidence by study</h2>
         <div className="comparison-studies">{results.map(r=><StudyEvidence key={r.site.id} {...r}/>)}</div>
       </section>
+      </>}
       <details className="birch-coverage"><summary>Sources and coverage</summary>
+        {sectionView && <>{data.rule.sectionRule && <p>{data.rule.sectionRule}</p>}<p>{data.rule.description}</p></>}
         {data.notes.map((note,i)=><p key={i}>{note}</p>)}
       </details>
     </> : <p role="status">{failed ? <>Comparison data unavailable. <button onClick={retry}>Retry comparison</button></> : 'Loading comparison…'}</p>}

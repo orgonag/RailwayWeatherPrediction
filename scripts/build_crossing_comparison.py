@@ -1,4 +1,4 @@
-"""Replay the same spring-discharge watch with and without reviewed social reports."""
+"""Compare gauge and public-source inspection times for track sections and individual crossings."""
 import csv
 from datetime import datetime, timedelta, timezone
 import json
@@ -234,10 +234,100 @@ def context_item(r):
     return {k: r[k] for k in ('at', 'platform', 'label', 'url')} | {'detail': detail, 'scope': reason}
 
 
-def build_site(site_id, station, flow_rows, daily_rows):
+def section_sources(site_id):
+    """Resolve source versions from the same audited archives used by the individual replays."""
+    if site_id == 'birch':
+        return {r['sourceUrl']: {'at': r['publishedAt'], 'label': r['sourceLabel'] + ' · ' + r['hazard'],
+                                'url': r['sourceUrl'], 'platform': platform(r['sourceUrl']),
+                                'detail': r['summary'], 'canonicalUrl': r['originalUrl']}
+                for r in read('birch-april15-21-search.json')['reviewed']}
+    archived = {}
+    for r in read('armley-replay.json')['reports']:
+        kind = r['kind']
+        channel = platform(r['sourceUrl']) if kind == 'social' else {'bulletin': 'WSA', 'news': 'News'}[kind]
+        archived[r['id']] = {'at': r['publishedAt'], 'label': r['title'], 'url': r['sourceUrl'],
+                             'canonicalUrl': r.get('canonicalUrl', r['sourceUrl']),
+                             'platform': channel, 'detail': r['summary'], 'revisions': r.get('revisions', [])}
+    return archived
+
+
+def section_watch(review, sources, start, end):
+    """A source's geographic review applies only from its own verified publication or revision."""
+    events = []
+    for item in review['items']:
+        key = item['key']
+        source = sources[key]
+        when, detail = source['at'], source['detail']
+        if 'revisionAt' in item:
+            version = next((v for v in source.get('revisions', [])
+                            if stamp(v['publishedAt']) == stamp(item['revisionAt'])), None)
+            if version is None or stamp(version['publishedAt']) < stamp(when):
+                raise ValueError(f'Unverified section-watch source revision: {key}')
+            when, detail = version['publishedAt'], version['summary']
+        instant = stamp(when)
+        if not start <= instant < end:
+            continue
+        if item['kind'] not in ('outlook', 'advisory', 'local', 'refinement') or type(item['watch']) is not bool:
+            raise ValueError(f'Invalid watch classification: {key}')
+        if item['kind'] == 'outlook' and item['watch']:
+            raise ValueError('Seasonal readiness alone cannot trigger the inspection watch')
+        if item['watch'] and not item['affected']:
+            raise ValueError(f'An inspection watch requires an affected section: {key}')
+        if item['kind'] == 'local' and type(item.get('waterExplicit')) is not bool:
+            raise ValueError(f'Local report must distinguish documented water from a closure: {key}')
+        events.append({
+            'id': key + '@' + when, 'sourceKey': key, 'at': iso(instant), 'label': source['label'], 'detail': detail,
+            'platform': source['platform'], 'url': source['url'], 'canonicalUrl': source.get('canonicalUrl', source['url']),
+            **{k: item[k] for k in ('kind', 'watch', 'footprint', 'affected')},
+            'waterExplicit': item.get('waterExplicit'), 'requiresAdvisory': item.get('requiresAdvisory'),
+        })
+    events.sort(key=lambda e: stamp(e['at']))
+    if len({e['id'] for e in events}) != len(events):
+        raise ValueError('Duplicate section-watch source version')
+    known_advisories = set()
+    for e in events:
+        if e['requiresAdvisory'] and e['requiresAdvisory'] not in known_advisories:
+            e['watch'] = False
+        if e['kind'] == 'advisory' and e['watch']:
+            known_advisories.add(e['sourceKey'])
+    watched = [e for e in events if e['watch']]
+    return {
+        'label': review['label'], 'scope': review['scope'], 'events': events,
+        'firstPublic': next(iter(watched), None),
+        'firstSocial': next((e for e in watched if e['platform'] in ('Facebook', 'X')), None),
+        'firstRegional': next((e for e in events if e['affected'] and e['kind'] in ('advisory', 'outlook')), None),
+        'firstAdvisory': next((e for e in watched if e['kind'] == 'advisory'), None),
+        'firstLocal': next((e for e in events if e['affected'] and e['kind'] == 'local'), None),
+        'firstLocalWater': next((e for e in watched if e['kind'] == 'local' and e['waterExplicit']), None),
+    }
+
+
+def section_scenario(gauge_status, gauge_at, first_public):
+    public_at = stamp(first_public['at']) if first_public else None
+    status, at, gain = combined(gauge_status, gauge_at, public_at)
+    # A public report still proves a watch by its publication when missing gauge
+    # history prevents recovery of the exact first trigger.
+    if public_at is not None and status in ('active-at-start', 'incomplete') and (at is None or public_at < at):
+        at, status = public_at, 'incomplete'
+    source = None
+    if at is not None:
+        if at == gauge_at == public_at:
+            source = 'both'
+        else:
+            source = 'public' if at == public_at else 'gauge'
+    return {'gaugeStatus': gauge_status, 'gaugeAt': iso(gauge_at), 'combinedStatus': status,
+            'combinedAt': iso(at), 'combinedSource': source, 'gainMinutes': gain}
+
+
+def build_site(site_id, station, flow_rows, daily_rows, review):
     is_birch = site_id == 'birch'
     shape = read(site_id + '-section-drainage.geojson')
     start, end, reports = social_inputs(site_id)
+    sources = section_sources(site_id)
+    additions = review.get('publicSources', {})
+    if sources.keys() & additions.keys():
+        raise ValueError('Section source key collides with an existing source')
+    inspection = section_watch(review, sources | additions, start, end)
     crossings = [f for f in shape['features'] if f['properties']['kind'] == 'crossing']
     polygons = {f['properties'].get('bridgeId'): f['geometry'] for f in shape['features']
                 if f['properties']['kind'] == 'crossing-catchment'}
@@ -263,6 +353,7 @@ def build_site(site_id, station, flow_rows, daily_rows):
             earlier_context = context_item(earlier)
             earlier_context['minutesBeforeGauge'] = round((at - stamp(earlier['at'])).total_seconds() / 60)
         sensitivity.append({'percentile': rank, 'thresholdM3s': threshold, 'status': status,
+                            'sectionWatch': section_scenario(status, at, inspection['firstPublic']),
                             'firstAt': iso(at), 'meanM3s': mean, 'crossings': results,
                             'earlierContext': earlier_context})
     in_window = sum(start <= t < end and q is not None for t, q in flow.items())
@@ -283,30 +374,29 @@ def build_site(site_id, station, flow_rows, daily_rows):
             'baseline': counts | {'sourceUrl': DAILY_URL},
             'coverage': coverage,
             'socialCounts': {k.lower(): sum(r['platform'] == k for r in reports) for k in ('Facebook', 'X')},
-            'context': [context_item(r) for r in reports], 'sensitivity': sensitivity,
+            'context': [context_item(r) for r in reports], 'sensitivity': sensitivity, 'sectionWatch': inspection,
             'crossings': next(s['crossings'] for s in sensitivity if s['percentile'] == PRIMARY)}
 
 
 def build():
     flow = read_csv('gauge-comparison-observations.csv')
     baseline = read_csv('gauge-comparison-baseline.csv')
+    reviews = json.loads((PILOT / 'section-watch-evidence.json').read_text())
     sites = []
     for site, station in [('birch', '05MA011'), ('armley', '05KB003')]:
         sites.append(build_site(site, station, [r for r in flow if r['station'] == station],
-                                [r for r in baseline if r['station'] == station]))
-    # Reuse the dated Tisdale advisory in the earlier Birch ledger only as previously
-    # published regional context. Armley's Apr 28–May 7 collection is a distinct search.
-    earlier_advisory = next((r for r in read('birch-april15-21-search.json')['reviewed']
-                             if r.get('hazard') == 'High-flow advisory' and 'Tisdale' in r['location']
-                             and platform(r['sourceUrl']) == 'X' and stamp(r['publishedAt']) < stamp(sites[1]['startAt'])), None)
-    if earlier_advisory:
-        sites[1]['priorRegionalContext'] = {
-            'at': earlier_advisory['publishedAt'], 'platform': 'X', 'scope': 'Earlier regional advisory',
-            'label': 'WSA advisory included Tisdale', 'url': earlier_advisory['sourceUrl'],
-            'detail': 'This regional advisory concerned an earlier forecast period. It was found in the Birch archive, before the Armley search window.'}
+                                [r for r in baseline if r['station'] == station], reviews[site]))
+    for site in sites:
+        prior = sorted(reviews[site['id']].get('priorRegionalContexts', []), key=lambda r: stamp(r['at']))
+        if any(stamp(row['at']) >= stamp(site['startAt']) for row in prior):
+            raise ValueError('Prior regional evidence must precede the search window')
+        if prior:
+            site['priorRegionalContexts'] = prior
+            site['priorRegionalContext'] = prior[0]
     return {'schemaVersion': 1, 'timezone': 'America/Regina', 'rule': {
         'label': 'Spring high-flow watch',
         'description': 'Compare the mean of 24 consecutive on-hour discharge readings with the station’s April–May daily flows from 2020–2023. The primary replay flags the first mean at or above the 90th percentile (inclusive linear interpolation). The 80th and 95th percentiles show sensitivity.',
+        'sectionRule': 'Inspect the section when a dated near-term water advisory covers its drainage region or a local water disruption is reported in an overlapping area. Municipal closures with an unspecified cause can support a contemporaneous water advisory. The combined watch takes the earlier public or gauge signal.',
         'socialRule': 'The combined run keeps the same gauge rule and can flag earlier when a reviewed Facebook or X post identifies the crossing or a water issue securely inside its mapped upstream area. It uses the public post time.'},
         'notes': [
             'This retrospective watch was defined for the comparison. The historical app had no default gauge alert. Times represent measurements or public posts; delivery and rail impact times are unknown.',

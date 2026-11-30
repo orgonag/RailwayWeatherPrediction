@@ -18,6 +18,19 @@
     ]
   },
   {
+    "id": "wsa-apr28-x",
+    "title": "WSA publishes its high-flow advisory map on X",
+    "sourceLabel": "Saskatchewan Water Security Agency · X",
+    "sourceUrl": "https://x.com/WSASK/status/2049165162758750684",
+    "canonicalUrl": "https://wsask.ca/high-flow-advisory/",
+    "kind": "social",
+    "scope": "regional",
+    "publishedAt": "2026-04-28T16:33:41Z",
+    "observedAt": null,
+    "summary": "WSA warned of high flows from northwestern Saskatchewan to the Yorkton area. Its attached advisory map covers the Tisdale–Armley corridor.",
+    "location": "High-flow advisory region including the Tisdale–Armley corridor"
+  },
+  {
     "id": "connaught-road-maps",
     "title": "Three road closure maps",
     "sourceLabel": "RM of Connaught · Facebook",

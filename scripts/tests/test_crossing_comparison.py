@@ -73,7 +73,30 @@ class CrossingComparisonTests(unittest.TestCase):
                     else:
                         self.assertEqual((row['gaugeAt'], row['combinedAt'], row['gainMinutes']),
                                          (s['firstAt'], s['firstAt'], 0))
-        self.assertEqual(armley['socialCounts']['x'], 0)
+        self.assertEqual(armley['socialCounts']['x'], 1)
         self.assertEqual(birch['sensitivity'][1]['earlierContext']['platform'], 'X')
         self.assertLess(armley['priorRegionalContext']['at'], armley['startAt'])
         self.assertTrue(all(c['at'] >= armley['startAt'] for c in armley['context']))
+
+    def test_archived_inspection_watches_use_as_published_footprints(self):
+        birch, armley = replay.build()['sites']
+        expected = [
+            (birch, '2026-04-18T16:12:21Z', '2026-04-21T22:30:00Z', '2026-04-21T22:30:00Z', [2688, 3468, 3588]),
+            (armley, '2026-04-28T16:33:41Z', '2026-05-01T19:50:00Z', '2026-05-03T16:33:00Z', [0, 0, 146]),
+        ]
+        for site, public, local, water, gain in expected:
+            with self.subTest(site=site['id']):
+                review = site['sectionWatch']
+                self.assertEqual(review['firstPublic']['at'], public)
+                self.assertEqual(review['firstSocial']['at'], public)
+                self.assertEqual(review['firstSocial']['platform'], 'X')
+                self.assertEqual(review['firstLocal']['at'], local)
+                self.assertEqual(review['firstLocalWater']['at'], water)
+                self.assertEqual([round(s['sectionWatch']['gainMinutes']) for s in site['sensitivity']], gain)
+                self.assertFalse(any('arborfield' in e['sourceKey'] for e in review['events']))
+        prior = armley['priorRegionalContexts']
+        self.assertTrue(all(r['at'] < armley['startAt'] for r in prior))
+        self.assertEqual(prior[-1]['timeBasis'], 'public-by')
+        first_refinement = next(e for e in armley['sectionWatch']['events'] if e['kind'] == 'refinement')
+        self.assertEqual(first_refinement['at'], '2026-05-03T19:27:00Z')
+        self.assertIn('B1 and B3', ' '.join(first_refinement['affected']))

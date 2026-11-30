@@ -57,6 +57,8 @@ Environment and Climate Change Canada / Water Survey of Canada, [GeoMet hydromet
 
 For the historical crossing comparison, the frozen station extracts contain 2,952 hourly readings starting March 1, 2026 and 488 April–May daily reference records from 2020–2023. Each daily record retains its discharge qualifier. Birch uses the federal real-time archive and Armley uses WSA's provincial hydrograph. [Downloads, coverage and original source queries](../research/pilot/gauge-comparison-sources.md)
 
+The section-inspection replay uses the public source editions and maps that established an affected area. It uses Statistics Canada census-subdivision boundaries to check rural-municipality overlap with the modelled drainage. A municipality-wide report carries that level of geographic precision. The source notes document original posts, reviewed matches, map editions and municipal overlap. [Geographic sources and review](../research/pilot/section-watch-sources.md) · [Machine-readable evidence ledger](../research/pilot/section-watch-evidence.json)
+
 ## Gauge basin polygons
 
 ECCC National hydrometric network basin polygons, **June 2024**:
