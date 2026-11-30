@@ -201,6 +201,80 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn('outlook', result['candidates'][0]['reason'])
         self.assertEqual(result['reviewed'], [REVIEWED])
 
+    def test_publisher_links_preserve_citations_without_inventing_social_publication_times(self):
+        article_time = search.iso(START + timedelta(hours=3))
+        html = """Runoff around Wynyard.
+          <a href="https://twitter.com/sample/status/81000/photo/1?ref=omit">Photo</a>
+          <iframe src="https://platform.twitter.com/embed/Tweet.html?id=81000"></iframe>
+          <iframe src="https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fm.facebook.com%2Fgroups%2F22%2Fposts%2F51000%2F"></iframe>
+          <div class="fb-post" data-href="https://facebook.com/groups/22/posts/51000?fbclid=omit"></div>
+          <blockquote cite="https://www.facebook.com/photo?fbid=20001&amp;set=omit">Photo</blockquote>
+          <a href="https://www.facebook.com/example/photos/a.123/20001">Same photo</a>
+          <a href="https://www.facebook.com/sharer/sharer.php?u=https://example.test">Share</a>
+          <a href="https://x.com/intent/tweet?url=https://example.test">Share</a>
+          <a href="https://facebook.com/sample-municipality">Profile</a>
+          <a href="https://x.com.example.test/sample/status/84000">Lookalike</a>
+          <a href="https://facebook.com/groups/22/posts/52000?comment_id=321">Comment</a>
+          <a href="https://facebook.com@untrusted.test/example/posts/444">Wrong host</a>
+          <a href="https://[bad">Malformed</a>
+          <script>https://x.com/sample/status/83000</script>"""
+        def get(endpoint, params, token=None):
+            if '/wp-json/' in endpoint:
+                base = endpoint.split('/wp-json/')[0]
+                return [{'date_gmt': article_time.rstrip('Z'), 'title': {'rendered': 'Water news'},
+                         'content': {'rendered': html}, 'link': base + '/example-report/'}]
+            return empty(endpoint, params)
+        result = discovery(get)
+        posts = {p['postUrl']: p for p in result['linkedPosts']}
+        self.assertEqual(set(posts), {'https://x.com/i/status/81000', 'https://www.facebook.com/photo/?fbid=20001',
+                                      'https://www.facebook.com/groups/22/posts/51000'})
+        for url, post in posts.items():
+            self.assertEqual(post['platform'], 'x' if 'x.com/' in url else 'facebook')
+            self.assertIsNone(post['publishedAt'])
+            self.assertEqual(post['citations'], [
+                {'articleUrl': domain + '/example-report/', 'publisherId': src,
+                 'articlePublishedAt': article_time, 'firstSeenAt': search.iso(NOW)}
+                for domain, src in [('https://ccgazette.ca', 'regional-press'), ('https://foamlake.com', 'foam-lake'),
+                                    ('https://wsask.ca', 'wsa-archive')]])
+        self.assertEqual(result['reviewed'], [REVIEWED])
+        self.assertFalse(any(p['sourceUrl'] in posts or '_linkedPostUrls' in p for p in result['candidates']))
+        verified = {**REVIEWED, 'sourceUrl': 'https://facebook.com/groups/22/posts/51000/',
+                    'originalUrl': 'https://facebook.com/groups/22/posts/51000/'}
+        excluded = search.discover(START, END, now=NOW, env={}, rows=[verified], get=get)
+        self.assertEqual(len(excluded['linkedPosts']), 2)
+
+    def test_linked_sources_survive_publisher_failure_and_expire_with_the_citation(self):
+        def get(endpoint, params, token=None):
+            if 'foamlake.com/' in endpoint:
+                return [{'date_gmt': STAMP.rstrip('Z'), 'link': 'https://foamlake.com/road/',
+                         'title': {'rendered': 'Road runoff'},
+                         'content': {'rendered': '<a href="https://x.com/sample/status/80002">Image</a>'}}]
+            return empty(endpoint, params)
+        def failed(endpoint, params, token=None):
+            if 'foamlake.com/' in endpoint:
+                raise TimeoutError()
+            return empty(endpoint, params)
+        first = discovery(get)
+        retry = discovery(failed, previous=first, now=NOW+timedelta(hours=1))
+        self.assertEqual(first['linkedPosts'], retry['linkedPosts'])
+        expired = search.discover(START+timedelta(days=1), END+timedelta(days=1), now=NOW+timedelta(days=1),
+                                  rows=[], env={}, previous=retry, get=failed)
+        self.assertEqual(expired['linkedPosts'], [])
+        self.assertEqual(discovery(empty, previous=retry)['linkedPosts'], [])
+
+    def test_wsa_high_flow_bulletin_needs_a_relevant_area_and_is_a_regional_lead(self):
+        def get(endpoint, params, token=None):
+            if 'wsask.ca/wp-json/' in endpoint:
+                row = {'date_gmt': STAMP.rstrip('Z'), 'title': {'rendered': 'High-flow advisory'},
+                       'content': {'rendered': 'From the north towards Yorkton.'}, 'link': 'https://wsask.ca/example/'}
+                return [row, {**row, 'link': 'https://wsask.ca/unrelated/', 'content': {'rendered': 'Elsewhere.'}}]
+            return empty(endpoint, params)
+        result = discovery(get)
+        self.assertEqual([p['sourceId'] for p in result['candidates']], ['wsa-archive'])
+        self.assertIn('wider region', result['candidates'][0]['reason'])
+        self.assertNotIn('mentionedPlace', result['candidates'][0])
+        self.assertEqual(result['reviewed'], [REVIEWED])
+
     def test_quiet_denied_and_incomplete_are_distinct(self):
         def get(endpoint, params, token=None):
             if 'searchPosts' in endpoint:

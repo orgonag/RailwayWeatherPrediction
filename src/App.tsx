@@ -28,6 +28,8 @@ import AIBrief from './components/AIBrief';
 import {SECTION_HASH} from './map/birch-section';
 
 const BirchSection = lazy(() => import('./components/BirchSection'));
+const sectionModes = {[SECTION_HASH]:'replay','#birch-week':'week','#birch-latest':'latest'} as const;
+const currentSectionMode = () => sectionModes[location.hash as keyof typeof sectionModes] ?? null;
 
 const base=import.meta.env.BASE_URL;
 const repository='https://github.com/orgonag/RailwayWeatherPrediction';
@@ -41,13 +43,13 @@ async function readData<T,>(file:string,signal?:AbortSignal):Promise<T>{
 }
 function basinName(name:unknown){return typeof name==='string'?name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):'Drainage basin';}
 export default function App(){
- const [sectionPage,setSectionPage]=useState(()=>location.hash===SECTION_HASH);
+ const [sectionPage,setSectionPage]=useState(currentSectionMode);
  useEffect(()=>{
-   const sync=()=>setSectionPage(location.hash===SECTION_HASH);
+   const sync=()=>setSectionPage(currentSectionMode());
    window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);
    return()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};
  },[]);
- return sectionPage ? <Suspense fallback={<main role="status">Loading the Birch Creek section…</main>}><BirchSection/></Suspense> : <CorridorApp/>;
+ return sectionPage ? <Suspense fallback={<main role="status">Loading the Birch Creek section…</main>}><BirchSection mode={sectionPage}/></Suspense> : <CorridorApp/>;
 }
 function CorridorApp(){
  const [network,setNetwork]=useState<Network|null>(null),[weather,setWeather]=useState<WeatherSnapshot|null>(null),[gauges,setGauges]=useState<GaugeSnapshot|null>(null);
@@ -256,7 +258,7 @@ function CorridorApp(){
  const searchItems=useMemo(()=>{
    const needle=search.trim().toLowerCase(),matches=(name:string)=>!needle||name.toLowerCase().includes(needle);
    return [
-     ...(needle&&matches('Birch Creek at Elfros · Wynyard drainage section miles 99–100 · April 21 replay')?[{key:'section-birch',title:'Birch Creek track section',subtitle:'Drainage map · April 21 replay',select:()=>{window.location.hash=SECTION_HASH;}}]:[]),
+     ...(needle&&matches('Birch Creek at Elfros · Wynyard drainage section miles 99–100 · April 21 replay · April 15–21 week study')?[{key:'section-birch',title:'Birch Creek track section',subtitle:'Drainage map · April 15–21 study and April 21 replay',select:()=>{window.location.hash=SECTION_HASH;}}]:[]),
      ...(network?.assets.features.filter(f=>matches((f.properties.name??f.properties.kind)+' '+f.properties.subdivision+' '+f.properties.mp)).map(f=>({key:'a'+f.properties.id,title:(f.properties.name??f.properties.kind)+' · '+f.properties.subdivision,subtitle:f.properties.mp===null?'Mileage unavailable':'Calculated MP '+fmt(f.properties.mp),select:()=>chooseAsset(f.properties.id)}))??[]),
      ...observations.filter(g=>matches(g.name)).map(g=>({key:'o'+g.id,title:g.name,subtitle:'Observed temperature · '+g.provider,select:()=>chooseObservation(g.id)})),
      ...(gauges?.gauges.filter(g=>matches(g.name+' '+g.station)).map(g=>({key:'g'+g.station,title:g.name,subtitle:'Stream gauge · '+g.station,select:()=>chooseGauge(g.station)}))??[]),
