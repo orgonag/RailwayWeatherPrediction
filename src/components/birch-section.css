@@ -1,0 +1,56 @@
+.birch-page{height:100dvh;overflow:auto;background:#f4f5ef;color:#213b36}
+.birch-wrap{max-width:1280px;margin:auto;padding:20px clamp(14px,4vw,58px) 42px}
+.birch-page a{color:#12685e;text-decoration:underline;text-underline-offset:3px}
+.birch-nav{display:flex;justify-content:space-between;border-bottom:1px solid #cbd7cc;padding-bottom:15px}
+.birch-nav a,.birch-kicker{display:inline-flex;align-items:center;gap:8px}
+.birch-nav a{text-decoration:none;font-size:.88rem;font-weight:650}
+.birch-title{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:24px 0 20px}
+.birch-kicker,.birch-time label{margin:0;font-size:.82rem;font-weight:650;letter-spacing:.012em;color:#51675e}
+.birch-title h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(2rem,4.4vw,3.8rem);letter-spacing:-.045em;font-weight:500;line-height:1.05;margin:6px 0 0}
+.birch-tabs,.birch-map-picker,.birch-jumps{display:flex;flex-wrap:wrap;gap:4px}
+.birch-page button{border:1px solid #b9c9be;border-radius:5px;background:#fcfdf9;color:#24473d;font-size:.86rem;font-weight:600;padding:8px 12px;cursor:pointer}
+.birch-page button[aria-pressed=true],.birch-jumps button:first-child{background:#194d41;color:white;border-color:#194d41}
+.birch-page button:focus-visible,.birch-page input:focus-visible,.birch-page a:focus-visible{outline:3px solid #b57c1d;outline-offset:2px}
+.birch-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.9fr);gap:clamp(14px,2.5vw,38px);align-items:start}
+.birch-map-panel,.birch-placeholder{border:1px solid #bdccc0;border-radius:9px;overflow:hidden;background:#e7eee5;position:relative}
+.birch-geography{min-width:0;position:sticky;top:12px}
+.birch-map{height:clamp(330px,55vh,650px);background:#eaf0e7}
+.birch-map-picker{position:absolute;top:12px;right:12px;z-index:500}
+.birch-map-picker button{font-size:.78rem;padding:6px 9px}
+.birch-legend{background:#fbfcf7;display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;padding:12px;font-size:.76rem}
+.birch-legend span{display:inline-flex;align-items:center;gap:5px}
+.birch-legend i{display:inline-block;width:15px}
+.birch-key-basin{height:10px;background:#c2dfcf;border:1px solid #146e64}
+.birch-key-water{border-top:3px solid #268499}
+.birch-key-rail{border-top:4px solid #263d4d}
+.birch-key-site{border-top:5px solid #a53d26}
+.birch-key-gauge{border-radius:50%;background:#167383;height:9px;max-width:9px}
+.birch-key-area{height:9px;background:#f6dfac;border:1px dashed #946716}
+.birch-placeholder{min-height:260px;display:grid;align-content:center;justify-content:center}
+.birch-map-facts{font-size:.86rem;line-height:1.5;color:#415f53;margin:9px 0}
+.birch-evidence{min-width:0}.birch-evidence h2{font-size:1.5rem;line-height:1.15;letter-spacing:-.025em;margin:6px 0}
+.birch-evidence h3{font-size:1.12rem;margin:18px 0 8px}
+.birch-evidence p,.birch-coverage p,.birch-post small{font-size:.9rem;line-height:1.48;margin:6px 0}
+.birch-evidence a,.birch-coverage a{font-size:.86rem}
+.birch-time{border-bottom:1px solid #bdccc0;padding-bottom:14px}
+.birch-time h2{font-size:2rem;font-variant-numeric:tabular-nums}
+.birch-time h2 small{font-size:.85rem;font-weight:500}
+.birch-time input{width:100%;accent-color:#166859;margin:7px 0 0}
+.birch-time-ends{display:flex;justify-content:space-between;color:#55675e;font-size:.73rem}
+.birch-jumps{margin-top:9px}.birch-jumps button{font-size:.78rem;padding:5px 8px}
+.birch-result{margin:16px 0;padding:12px 16px;border-left:4px solid #a9baad;background:#e9eee7}
+.birch-result.area{background:#f4ead1;border-color:#bb872f}.birch-result.upstream,.birch-result.direct{border-color:#a65035;background:#f6e7dc}
+.birch-flow{padding:2px 0 9px;border-bottom:1px solid #c4d1c7}
+.birch-flow>div,.birch-post>div{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.birch-flow h3{margin:0}.birch-flow strong{font-size:1.25rem;font-variant-numeric:tabular-nums}.birch-spark{display:block;width:100%;height:45px}
+.birch-post{border-bottom:1px solid #c8d3c9;padding:12px 0}
+.birch-route{font-size:.72rem;font-weight:650;color:#47584c;background:#e5ebe3;border-radius:4px;padding:3px 6px}
+.birch-route.area{background:#eee0b9;color:#634a18}.birch-route.upstream,.birch-route.direct{background:#ead8cc;color:#773e29}
+.birch-shares{margin-top:8px;font-size:.86rem}
+.birch-shares summary{font-weight:650;cursor:pointer}
+.birch-coverage{padding:14px 0;border-top:1px solid #c6d2c7;margin-top:12px}
+.birch-coverage summary{cursor:pointer;font-weight:650}
+.birch-coverage ul{padding-left:18px;margin:10px 0}.birch-coverage li{margin:8px 0;font-size:.85rem}
+.birch-coverage small{display:block;font-size:.78rem;color:#4c6258}
+.birch-note{color:#52665b;padding-top:8px}
+@media(max-width:760px){.birch-title{align-items:flex-start;flex-direction:column;gap:12px;margin:16px 0}.birch-grid{display:flex;flex-direction:column}.birch-geography,.birch-evidence{width:100%}.birch-geography{position:static}.birch-map{height:clamp(220px,35vh,340px)}.birch-legend{padding:8px 9px;gap:4px 12px}.birch-geography .birch-coverage{margin-top:0;padding:9px 0}.birch-wrap{padding-top:12px}.birch-post>div{align-items:baseline}}

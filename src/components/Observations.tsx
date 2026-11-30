@@ -6,8 +6,8 @@ import { timeLabel } from '../lib/presentation';
 export function download(name:string,text:string,type='application/json') {
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-export default function Observations({observations,onChange}:{observations:Observation[];onChange:(v:Observation[])=>void}) {
-  const [open,setOpen]=useState(false),[error,setError]=useState('');
+export default function Observations({observations,onChange,startOpen=false}:{observations:Observation[];onChange:(v:Observation[])=>void;startOpen?:boolean}) {
+  const [open,setOpen]=useState(startOpen),[error,setError]=useState('');
   function add(e:React.FormEvent<HTMLFormElement>) {
     e.preventDefault();const form=e.currentTarget,f=new FormData(form),get=(key:string)=>String(f.get(key)||'').trim();
     const sourceUrl=get('sourceUrl');

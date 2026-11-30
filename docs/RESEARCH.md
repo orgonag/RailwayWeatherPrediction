@@ -2,7 +2,13 @@
 
 The user's hypothesis is that residents report water issues upstream before those conditions reach railway openings. RWP preserves this as a testable hypothesis, not an established capability.
 
-## Birch Creek / Elfros, Wynyard
+## Birch Creek section and April 21 replay
+
+[Open the section replay](https://orgonag.github.io/RailwayWeatherPrediction/#birch-section). The modelled catchment drains to the intersection of the mapped creek and the public rail structure on the Wynyard Subdivision. The pilot uses calculated miles 99–100. The dated replay includes the 288 provisional five-minute station observations for the Saskatchewan calendar day. Its clock admits only measurements and source posts at or before the selected minute. The reconstruction uses terrain published after the event. Historical ingestion and alert delivery remain unknown. [Drainage method](https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/drainage-method.md) · [Dated collection and review](BIRCH-SOCIAL-SEARCH.md)
+
+The April 21 replay contains four publisher posts and 33 verified public reshares across three underlying notices or requests. They include a municipal Elfros road notice, a Foam Lake warning for Milligan Creek, its fire department relay and a later sandbagging request. The Elfros source identified the municipality only. The Foam Lake posts describe another drainage or a volunteer assembly location. Group publishers by canonical notice when counting corroboration and retain the publication time of each share. The app displays a separate search-results list for unreviewed links. [Reviewed originals](https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/reviewed-social.json) · [Share-history method](https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/share-history.md)
+
+## Earlier Birch Creek / Elfros screening
 
 - User confirmed the **05MA011** gauge and most recently recalled railway issues **April 22–24**. This supersedes the earlier approximate April 20 benchmark.
 - The recollection places railway high water/washout about **3–4 hours before the gauge peak**. Exact timestamps and a hydraulic travel-time relationship have not been recovered.
@@ -11,7 +17,7 @@ The user's hypothesis is that residents report water issues upstream before thos
 - ECCC gross gauge basin: **1,137.33 km²**, June 2024 polygon. It is a screening proxy, not a crossing catchment.
 - Upstream search places screened against that polygon include Wishart, Rushville, Krasne, Wynot, Kutawa and Touchwood. Points/pieces inside a basin do not imply an entire municipality or First Nation drains to the crossing.
 
-Original social-post dates remain the central gap. One public Highway 16 deep-water post was dated **June 30, 2026** using publication metadata and was excluded from the April window. Other Facebook leads have unresolved dates, locations outside the gross basin, or insufficient original content. Public search coverage was incomplete; this does not establish that no earlier posts existed.
+In the earlier screening, original post dates remained the central gap. One public Highway 16 deep-water post was dated **June 30, 2026** using publication metadata and was excluded from the April window. Other Facebook leads have unresolved dates, locations outside the gross basin, or insufficient original content. Public search coverage was incomplete; this does not establish that no earlier posts existed.
 
 Official April 17/18 warnings provide regional context but do not substitute for the requested original resident-post investigation. See `research/birch/` for evidence screening, leads, publication metadata and the event timeline.
 
@@ -45,7 +51,7 @@ The [reviewed case inputs](../research/pilot/replay.json) index the existing evi
 
 Both runs use the same location rules and time windows. The public-only run uses the documented regional water advisories. Issue-time corridor forecast and gauge snapshots for these historical windows are incomplete. The combined run adds dated, screened local evidence. A local news item is identified separately from an original eyewitness report. A regional advisory or a nearby road closure can add context. An hourly crossing lead requires a verified crossing connection, a precise source time and a verified first-impact time. Date-only sources establish availability by the end of that CST day. A report found after the window is excluded. Misses require complete coverage of a confirmed impact. False flags require a verified quiet window and complete coverage. Unknowns stay null.
 
-At Birch, the earliest documented regional indication in this replay is the April 17 runoff outlook. The screened social evidence adds no dated in-window original. At Armley, the April 28 regional advisory is followed by local reporting of a road closure on May 3. The road report adds a landmark. Its original source, position relative to the affected rail asset and lead to rail impact remain unverified. These cases support a local context pilot. Both require better evidence before publishing crossing-specific warnings.
+At Birch, the earliest documented regional indication in this replay is the April 17 runoff outlook. That earlier scorecard precedes the separately dated April 21 replay above. At Armley, the April 28 regional advisory is followed by local reporting of a road closure on May 3. The road report adds a landmark. Its original source, position relative to the affected rail asset and lead to rail impact remain unverified. These cases support a local context pilot. Both require better evidence before publishing crossing-specific warnings.
 
 After each Pages publication the workflow verifies the public release and records a delivery receipt. Receipts contain opaque report identifiers, publication and first-seen times, source check results, and the time the report was verified on the public site. That verification time is an upper bound on its first public display. The workflow retains forecast snapshots and delivery receipts for 90 days. Selected point forecasts include retrieval times and available provider times. An unavailable model issue time remains unknown.
 

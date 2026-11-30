@@ -38,11 +38,20 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm test
+      - name: Install English OCR for authorized Page photos
+        continue-on-error: true
+        if: vars.RWP_FACEBOOK_OCR_ENABLED == 'true' && vars.RWP_FACEBOOK_PAGE_IDS != ''
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
       - run: python -m unittest discover -s scripts/tests -v
       - name: Restore validated published data and check each source
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          RWP_X_SEARCH_ENABLED: ${{ vars.RWP_X_SEARCH_ENABLED }}
+          RWP_X_BEARER_TOKEN: ${{ secrets.RWP_X_BEARER_TOKEN }}
+          RWP_FACEBOOK_OCR_ENABLED: ${{ vars.RWP_FACEBOOK_OCR_ENABLED }}
+          RWP_FACEBOOK_PAGE_IDS: ${{ vars.RWP_FACEBOOK_PAGE_IDS }}
+          RWP_FACEBOOK_PAGE_TOKEN: ${{ secrets.RWP_FACEBOOK_PAGE_TOKEN }}
           SLOW: ${{ inputs.slow || github.event.schedule == '17 6 * * 0' }}
         run: |
           args=(--site "$SITE_URL" --release "$GITHUB_SHA" --run-id "$RUN_ID")

@@ -1,0 +1,139 @@
+{
+  "startAt": "2026-04-21T06:00:00Z",
+  "endExclusive": "2026-04-22T06:00:00Z",
+  "checkedAt": "2026-11-30T02:24:26Z",
+  "sources": [
+    {
+      "id": "x-search",
+      "label": "X public post search",
+      "status": "not-configured",
+      "scanned": null,
+      "detail": "X API access has not been enabled for this scan."
+    },
+    {
+      "id": "facebook-pages",
+      "label": "Authorized Facebook Pages",
+      "status": "not-configured",
+      "scanned": null,
+      "detail": "No authorized Page feed configured. Reviewed public originals are listed separately."
+    },
+    {
+      "id": "bluesky-search",
+      "label": "Public Bluesky place search",
+      "status": "unavailable",
+      "scanned": null,
+      "detail": "HTTP 403"
+    },
+    {
+      "id": "waterportal-archive",
+      "label": "Public WaterPortal author archive",
+      "status": "ok",
+      "scanned": 7,
+      "detail": "Requested search completed."
+    },
+    {
+      "id": "foam-lake",
+      "label": "Town of Foam Lake public bulletin archive",
+      "status": "ok",
+      "scanned": 0,
+      "detail": "Requested search completed."
+    },
+    {
+      "id": "regional-press",
+      "label": "Clark’s Crossing Gazette regional coverage",
+      "status": "ok",
+      "scanned": 5,
+      "detail": "Requested search completed."
+    },
+    {
+      "id": "reviewed-links",
+      "label": "Reviewed public originals",
+      "status": "ok",
+      "scanned": 4,
+      "detail": "Reviewed public permalinks on file; coverage is limited to those originals."
+    }
+  ],
+  "manualSearches": [
+    {
+      "label": "Search X for local water reports · check the original time",
+      "url": "https://x.com/search?q=%28Elfros+OR+Wynyard+OR+Wishart+OR+Krasne+OR+Wynot+OR+Kutawa+OR+Rushville+OR+Touchwood+OR+%22Foam+Lake%22+OR+%22Birch+Creek%22+OR+%22Hwy+16%22+OR+%22Highway+16%22+OR+Yellowhead%29+%28flood+OR+flooding+OR+flooded+OR+runoff+OR+culvert+OR+washout+OR+%22washed+out%22+OR+%22water+over%22+OR+%22water+across%22+OR+overtopping+OR+%22ice+jam%22%29+-is%3Aretweet+since%3A2026-04-21+until%3A2026-04-23&f=live"
+    },
+    {
+      "label": "Search Facebook posts for Elfros flooding · choose the dates on Facebook",
+      "url": "https://www.facebook.com/search/posts/?q=Elfros+flooding"
+    },
+    {
+      "label": "Search Facebook posts for Highway 16 · choose the dates on Facebook",
+      "url": "https://www.facebook.com/search/posts/?q=Highway+16+flooding+Saskatchewan"
+    }
+  ],
+  "candidates": [
+    {
+      "sourceId": "regional-press",
+      "sourceUrl": "https://ccgazette.ca/2026/04/21/near-normal-runoff-expected-this-spring-wsa/",
+      "publishedAt": "2026-04-21T21:03:20Z",
+      "reason": "Regional news mentions Wynyard in a water outlook; review the original",
+      "mentionedPlace": "Wynyard",
+      "firstSeenAt": "2026-11-30T02:24:26Z"
+    }
+  ],
+  "reviewed": [
+    {
+      "sourceId": "facebook-pages",
+      "sourceLabel": "Town of Foam Lake",
+      "sourceUrl": "https://www.facebook.com/townoffoamlake/posts/pfbid0oFkZyuyfGGZ9X8Xudg8MtzpY5KSZXd8zvJuG3uHW8gvXF7nZE4z3oHuBL5joggEkl",
+      "originalUrl": "https://www.facebook.com/townoffoamlake/posts/pfbid0oFkZyuyfGGZ9X8Xudg8MtzpY5KSZXd8zvJuG3uHW8gvXF7nZE4z3oHuBL5joggEkl",
+      "publishedAt": "2026-04-21T20:43:00Z",
+      "observedAt": null,
+      "location": "Milligan Creek, Foam Lake",
+      "hazard": "High water",
+      "scope": "outside",
+      "summary": "The town warned of raised water and a fast current in Milligan Creek and asked people to stay back. This is a separate drainage from Birch Creek.",
+      "reviewedAt": "2026-11-29",
+      "evidenceMethod": "Original public town notice and native Facebook publication timestamp."
+    },
+    {
+      "sourceId": "facebook-pages",
+      "sourceLabel": "Foam Lake Fire Department",
+      "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid02MNsp4fPu5vAA6GCL8SRAoU35sqigRBCWb8iqYKpp8NJwa1Kthk1kdPLTBt4GV9SMl&id=100064626222260",
+      "originalUrl": "https://www.facebook.com/townoffoamlake/posts/pfbid0oFkZyuyfGGZ9X8Xudg8MtzpY5KSZXd8zvJuG3uHW8gvXF7nZE4z3oHuBL5joggEkl",
+      "publishedAt": "2026-04-21T21:31:00Z",
+      "observedAt": null,
+      "location": "Milligan Creek, Foam Lake",
+      "hazard": "High water",
+      "scope": "outside",
+      "summary": "The fire department shared the town’s same Milligan Creek caution image. The original observation remains the 2:43 p.m. CST town post.",
+      "reviewedAt": "2026-11-29",
+      "evidenceMethod": "Matched the notice image to the earlier town original and checked the fire department post’s native Facebook publication timestamp."
+    },
+    {
+      "sourceId": "facebook-pages",
+      "sourceLabel": "RM of Elfros No. 307",
+      "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid025TcbqJsCeofJ21yiPgYEi2xnL99z7oNrdZFzNg5wSfUknsnApPu9hz7cbqRueWzWl&id=100076425725712",
+      "originalUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid025TcbqJsCeofJ21yiPgYEi2xnL99z7oNrdZFzNg5wSfUknsnApPu9hz7cbqRueWzWl&id=100076425725712",
+      "publishedAt": "2026-04-21T22:30:00Z",
+      "observedAt": null,
+      "location": "RM of Elfros No. 307",
+      "hazard": "Water over roads",
+      "areaId": "elfros-rm-307",
+      "scope": "area",
+      "summary": "Spring runoff was flowing across municipal roads. Some flooded locations were unmarked. The notice identifies no individual road or railway crossing.",
+      "reviewedAt": "2026-11-29",
+      "evidenceMethod": "Read the notice image on the original public post and verified the native Facebook publication timestamp."
+    },
+    {
+      "sourceId": "facebook-pages",
+      "sourceLabel": "Foam Lake Fire Department",
+      "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid0XhDPZdiaF2k6q7MDSSaXFEPacrRTqdAx9NcQuAMyvK8TMz4GB3Vy2hFc3T18cTol&id=100064626222260",
+      "originalUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid0XhDPZdiaF2k6q7MDSSaXFEPacrRTqdAx9NcQuAMyvK8TMz4GB3Vy2hFc3T18cTol&id=100064626222260",
+      "publishedAt": "2026-04-22T02:02:00Z",
+      "observedAt": null,
+      "location": "Foam Lake visitor centre (volunteer meeting point)",
+      "hazard": "Sandbagging response",
+      "scope": "regional",
+      "summary": "The fire department asked volunteers to meet at the Foam Lake visitor centre to help fill sandbags. It gave a meeting place and did not identify a flooded road or railway crossing.",
+      "reviewedAt": "2026-11-29",
+      "evidenceMethod": "Read the public fire department call for volunteers and checked its native Facebook publication timestamp."
+    }
+  ]
+}

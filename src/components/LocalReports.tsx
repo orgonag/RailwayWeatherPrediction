@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { timeLabel } from '../lib/presentation';
 
+import SearchCoverage from './BirchSearchCoverage';
+import {readDiscovery} from '../map/birch-section';
+
 type Source = {
   id: string;
   label: string;
@@ -15,7 +18,7 @@ type Report = {
 };
 type Snapshot = {
   schemaVersion: 1; pilot: 'birch-elfros'; checkedAt: string;
-  sources: Source[]; reports: Report[];
+  sources: Source[]; reports: Report[]; discovery?: unknown;
 };
 
 function date(value: unknown): value is string {
@@ -65,6 +68,7 @@ export default function LocalReports() {
     return () => controller.abort();
   }, []);
 
+  const discovery = readDiscovery(data?.discovery);
   const available = data?.sources.filter(source => source.status === 'ok').length ?? 0;
   const reports = data?.reports.filter(report => {
     const age = Date.now() - Date.parse(report.publishedAt);
@@ -92,6 +96,7 @@ export default function LocalReports() {
           </a>
         </p>)}
       </article>)}
+      {discovery && <SearchCoverage data={discovery}/>}
       <details className="selection-details"><summary>Report sources and coverage</summary>
         <p>These are public mentions of a place and a water hazard. Their location, timing and connection to the railway need verification.</p>
         {data.sources.map(source => <p key={source.id}><strong>{source.label}</strong><br/>

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -228,7 +229,11 @@ def refresh_one(key, feed, data, previous, slow=False, execute=subprocess.run, v
         state, date, basis = 'unavailable', None, None
         last_success = previous.get('lastSuccessAt')
         try:
-            result = execute([sys.executable, str(ROOT/'scripts'/feed.script), *args],
+            env = os.environ.copy()
+            if key != 'social':
+                for name in ('RWP_X_BEARER_TOKEN', 'RWP_FACEBOOK_PAGE_TOKEN'):
+                    env.pop(name, None)
+            result = execute([sys.executable, str(ROOT/'scripts'/feed.script), *args], env=env,
                              timeout=(feed.timeout * 2 if slow else feed.timeout), check=False)
             state, date, basis = content_status(key, json.loads(path.read_bytes()))
             unchanged = (backup / path.name).exists() and path.read_bytes() == (backup / path.name).read_bytes()

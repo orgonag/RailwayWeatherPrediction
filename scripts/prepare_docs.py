@@ -5,7 +5,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 out=root/'public/docs';out.mkdir(parents=True,exist_ok=True)
 for name in ['DATA-SOURCES.md','METHODS.md','RESEARCH.md','ROADMAP.md','AI.md','MODEL-EXTENSIONS.md',
-             'MAP-LAYER-DATA.md','GAUGE-HISTORY.md','RAILWAY-ASSETS.md','OBSERVED-TEMPERATURES.md','WATER-COVERAGE.md']:
+             'BIRCH-SOCIAL-SEARCH.md','MAP-LAYER-DATA.md','GAUGE-HISTORY.md','RAILWAY-ASSETS.md','OBSERVED-TEMPERATURES.md','WATER-COVERAGE.md']:
     shutil.copy2(root/'docs'/name,out/name)
 seen=set();notices=[]
 def visit(name):

@@ -68,7 +68,7 @@ These are gross gauge drainage areas, not delineated catchments at the railway o
 
 ## Community observations and basemap
 
-The Birch Creek / Elfros pilot reads four public feeds with `python scripts/refresh_social.py`. Manual field reports remain in browser storage until their owner exports them or explicitly submits an AI package.
+The Birch Creek / Elfros pilot reads four public feeds with `python scripts/refresh_social.py`. The same refresh now also searches dated public archives and, when authorized, X and Facebook Pages. [Birch social search](BIRCH-SOCIAL-SEARCH.md) describes the providers, review process and replay command. Manual field reports remain in browser storage until their owner exports them or explicitly submits an AI package.
 
 | Source | Method | Coverage |
 | --- | --- | --- |

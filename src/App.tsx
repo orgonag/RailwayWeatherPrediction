@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, ChevronLeft, ChevronRight, CloudRain, ExternalLink, Layers, List, MapPin, Maximize2, MoreHorizontal, Pause, Play, RefreshCw, Route, Search, SlidersHorizontal, Thermometer, X } from 'lucide-react';
 import type { FeatureCollection } from 'geojson';
 import type { GaugeSnapshot, Network, Observation, TemperatureObservation, Sample, ScenarioInput, ScenarioResult, WeatherSnapshot } from './types';
@@ -25,10 +25,14 @@ import LinearWeather from './components/LinearWeather';
 import Analysis from './components/Analysis';
 import Observations from './components/Observations';
 import AIBrief from './components/AIBrief';
+import {SECTION_HASH} from './map/birch-section';
+
+const BirchSection = lazy(() => import('./components/BirchSection'));
 
 const base=import.meta.env.BASE_URL;
 const repository='https://github.com/orgonag/RailwayWeatherPrediction';
 const pilotHash='#birch-reports';
+const reportEntryHash='#field-report';
 const pilotSelection={kind:'gauge',id:'05MA011'} as const;
 type Tool='linear'|'ai'|'scenario'|'reports'|'about'|null;
 type Drawer='layers'|'alerts'|null;
@@ -37,6 +41,15 @@ async function readData<T,>(file:string,signal?:AbortSignal):Promise<T>{
 }
 function basinName(name:unknown){return typeof name==='string'?name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):'Drainage basin';}
 export default function App(){
+ const [sectionPage,setSectionPage]=useState(()=>location.hash===SECTION_HASH);
+ useEffect(()=>{
+   const sync=()=>setSectionPage(location.hash===SECTION_HASH);
+   window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);
+   return()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};
+ },[]);
+ return sectionPage ? <Suspense fallback={<main role="status">Loading the Birch Creek section…</main>}><BirchSection/></Suspense> : <CorridorApp/>;
+}
+function CorridorApp(){
  const [network,setNetwork]=useState<Network|null>(null),[weather,setWeather]=useState<WeatherSnapshot|null>(null),[gauges,setGauges]=useState<GaugeSnapshot|null>(null);
  const [basins,setBasins]=useState<FeatureCollection|null>(null),[catalog,setCatalog]=useState<LayerCatalog|null>(null),[hydrology,setHydrology]=useState<HydrologySnapshot|null>(null),[snowpack,setSnowpack]=useState<BasinSnowSnapshot|null>(null);
  const [catchments,setCatchments]=useState<FeatureCollection|null>(null);
@@ -56,7 +69,7 @@ export default function App(){
    setMapSelection(next);
  },[]);
  const [visible,setVisible]=useState<LayerVisibility>({gauges:true,basins:false,snowpack:false,assets:false,mileposts:false,crossings:false,stations:false,culverts:false,majorBasins:false,observations:true,terrain:false,flow:false}),[opacity,setOpacity]=useState(.55),[fit,setFit]=useState(0);
- const [drawer,setDrawer]=useState<Drawer>(null),[tool,setTool]=useState<Tool>(null),[more,setMore]=useState(false),[search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
+ const [drawer,setDrawer]=useState<Drawer>(null),[tool,setTool]=useState<Tool>(()=>window.location.hash===reportEntryHash?'reports':null),[more,setMore]=useState(false),[search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[loadError,setLoadError]=useState('');
  const [rules,setRules]=useState<ThresholdRules>(()=>{try{return readRules(JSON.parse(localStorage.getItem('rwp-alert-rules-v1')||'null'));}catch{return {...EMPTY_RULES};}});
  const [reports,setReports]=useState<Observation[]>(()=>{try{const v=JSON.parse(localStorage.getItem('rwp-reports-v1')||'[]');return Array.isArray(v)?v.filter(o=>o&&typeof o.id==='string'&&typeof o.text==='string'&&/^https?:\/\//i.test(o.sourceUrl)).slice(0,100):[];}catch{return [];}});
@@ -74,6 +87,7 @@ export default function App(){
    function syncPilot(){
      const open=window.location.hash===pilotHash;
      setPilotOpen(open);
+     if(window.location.hash===reportEntryHash){setTool('reports');setDrawer(null);setMore(false);setSearchOpen(false);}
      if(open){
        setDrawer(null);setTool(null);setMore(false);setSearchOpen(false);
        setVisible(v=>({...v,gauges:true}));
@@ -83,6 +97,10 @@ export default function App(){
    window.addEventListener('popstate',syncPilot);
    return()=>{window.removeEventListener('hashchange',syncPilot);window.removeEventListener('popstate',syncPilot);};
  },[]);
+ function closeTool(){
+   setTool(null);
+   if(window.location.hash===reportEntryHash)window.history.replaceState(null,'',window.location.pathname+window.location.search);
+ }
  const attemptedRoute=useRef('');
  const officialWarnings=useOfficialWarnings();
  const onScenario=useCallback((input:ScenarioInput,result:ScenarioResult|null)=>setScenario({input,result}),[]);
@@ -238,6 +256,7 @@ export default function App(){
  const searchItems=useMemo(()=>{
    const needle=search.trim().toLowerCase(),matches=(name:string)=>!needle||name.toLowerCase().includes(needle);
    return [
+     ...(needle&&matches('Birch Creek at Elfros · Wynyard drainage section miles 99–100 · April 21 replay')?[{key:'section-birch',title:'Birch Creek track section',subtitle:'Drainage map · April 21 replay',select:()=>{window.location.hash=SECTION_HASH;}}]:[]),
      ...(network?.assets.features.filter(f=>matches((f.properties.name??f.properties.kind)+' '+f.properties.subdivision+' '+f.properties.mp)).map(f=>({key:'a'+f.properties.id,title:(f.properties.name??f.properties.kind)+' · '+f.properties.subdivision,subtitle:f.properties.mp===null?'Mileage unavailable':'Calculated MP '+fmt(f.properties.mp),select:()=>chooseAsset(f.properties.id)}))??[]),
      ...observations.filter(g=>matches(g.name)).map(g=>({key:'o'+g.id,title:g.name,subtitle:'Observed temperature · '+g.provider,select:()=>chooseObservation(g.id)})),
      ...(gauges?.gauges.filter(g=>matches(g.name+' '+g.station)).map(g=>({key:'g'+g.station,title:g.name,subtitle:'Stream gauge · '+g.station,select:()=>chooseGauge(g.station)}))??[]),
@@ -271,7 +290,7 @@ export default function App(){
     <button className='tool-button' onClick={openOutlook}><Thermometer size={18}/><span>Outlook</span></button>
     <button className={drawer==='layers'?'tool-button active':'tool-button'} onClick={()=>{setDrawer(drawer==='layers'?null:'layers');setMore(false);}} aria-expanded={drawer==='layers'}><Layers size={18}/><span>Layers</span></button>
     <button className={drawer==='alerts'?'tool-button active':'tool-button'} onClick={()=>{setDrawer(drawer==='alerts'?null:'alerts');setMore(false);}} aria-expanded={drawer==='alerts'}><Bell size={18}/><span>Alerts</span>{currentChecks.alerts.length>0&&<b>{currentChecks.alerts.length}</b>}</button>
-    <div className='more-menu-wrap'><button className='tool-button icon-only' aria-label='More tools' aria-expanded={more} onClick={()=>setMore(!more)}><MoreHorizontal size={21}/></button>{more&&<nav className='more-menu' aria-label='More tools'><button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button><a href={pilotHash} onClick={()=>setMore(false)}>Birch Creek local reports</a><button onClick={()=>{setTool('reports');setMore(false);}}>Field reports</button><button onClick={()=>{setTool('ai');setMore(false);}}>AI briefing</button><button onClick={()=>{setTool('scenario');setMore(false);}}>Water scenario</button><button onClick={()=>{setTool('about');setMore(false);}}>Sources & feed status</button><a href={repository} target='_blank' rel='noreferrer'>GitHub <ExternalLink size={14}/></a></nav>}</div>
+    <div className='more-menu-wrap'><button className='tool-button icon-only' aria-label='More tools' aria-expanded={more} onClick={()=>setMore(!more)}><MoreHorizontal size={21}/></button>{more&&<nav className='more-menu' aria-label='More tools'><button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button><a href={SECTION_HASH} onClick={()=>setMore(false)}>Birch Creek section &amp; April replay</a><a href={pilotHash} onClick={()=>setMore(false)}>Birch Creek local reports</a><button onClick={()=>{setTool('reports');setMore(false);}}>Field reports</button><button onClick={()=>{setTool('ai');setMore(false);}}>AI briefing</button><button onClick={()=>{setTool('scenario');setMore(false);}}>Water scenario</button><button onClick={()=>{setTool('about');setMore(false);}}>Sources & feed status</button><a href={repository} target='_blank' rel='noreferrer'>GitHub <ExternalLink size={14}/></a></nav>}</div>
    </div>
   </header>
   <main className='map-workspace-main'>
@@ -307,11 +326,11 @@ export default function App(){
    {mode==='radar'?<div className='timeline-main'><div className='timeline-labels'><span>{timeLabel(radarTimes[0])} CST</span><button onClick={()=>{setRadarIndex(null);setPlaying(false);}}>Latest</button></div><input aria-label='Radar observation frame' type='range' min='0' max={Math.max(0,radarTimes.length-1)} step='1' value={radarPosition} onChange={e=>{setRadarIndex(Number(e.target.value));setPlaying(false);}}/></div>:<div className='timeline-main'><div className='timeline-labels'><button onClick={()=>{changeOffset(0);setPlaying(false);}}>Now</button>{(maxOffset===168?[24,72,168]:[24,48,72]).map(h=><button key={h} onClick={()=>{changeOffset(h);setPlaying(false);}}>+{h}h</button>)}</div><input aria-label='Forecast hour offset' type='range' min='0' max={maxOffset} step='1' value={offset} onChange={e=>{changeOffset(Number(e.target.value));setPlaying(false);}}/></div>}
    <div className='time-step-buttons'><button aria-label='Previous weather frame' disabled={mode==='radar'?radarPosition===0:offset===0} onClick={()=>{if(mode==='radar')setRadarIndex(radarPosition-1);else changeOffset(offset-1);setPlaying(false);}}><ChevronLeft size={18}/></button><button aria-label='Next weather frame' disabled={mode==='radar'?radarPosition===radarTimes.length-1:offset===maxOffset} onClick={()=>{if(mode==='radar')setRadarIndex(radarPosition+1);else changeOffset(offset+1);setPlaying(false);}}><ChevronRight size={18}/></button></div>
   </footer>}
-  {tool&&<div className='tool-modal-backdrop' onClick={()=>setTool(null)}><section className='tool-modal' role='dialog' aria-modal='true' aria-label={tool==='linear'?'Along the line':tool==='ai'?'AI briefing':tool==='scenario'?'Water scenario':tool==='reports'?'Field reports':'Sources and information'} onClick={e=>e.stopPropagation()}><div className='tool-modal-heading'><strong>{tool==='linear'?'Along the line':tool==='ai'?'AI briefing':tool==='scenario'?'Water scenario':tool==='reports'?'Field reports':'Sources & information'}</strong><button aria-label='Close tool' onClick={()=>setTool(null)}><X size={22}/></button></div><div className='secondary-tools'>
+  {tool&&<div className='tool-modal-backdrop' onClick={closeTool}><section className='tool-modal' role='dialog' aria-modal='true' aria-label={tool==='linear'?'Along the line':tool==='ai'?'AI briefing':tool==='scenario'?'Water scenario':tool==='reports'?'Field reports':'Sources and information'} onClick={e=>e.stopPropagation()}><div className='tool-modal-heading'><strong>{tool==='linear'?'Along the line':tool==='ai'?'AI briefing':tool==='scenario'?'Water scenario':tool==='reports'?'Field reports':'Sources & information'}</strong><button aria-label='Close tool' onClick={closeTool}><X size={22}/></button></div><div className='secondary-tools'>
    {tool==='linear'&&network&&<LinearWeather network={network} subdivision={subdivision||'Wynyard'} weather={weather} now={anchor} selectedAt={forecastAt} periodStart={periodMode?selectedAt:undefined} periodHours={periodMode?rangeHours:undefined} selected={selectedSample?.id??''} onSelect={chooseSample}/>}
    {tool==='ai'&&<AIBrief context={context}/>}
    {tool==='scenario'&&<Analysis summary={selectedSummary} gauges={gauges} initialInput={scenario?.input} onScenario={onScenario}/>}
-   {tool==='reports'&&<Observations observations={reports} onChange={setReports}/>}
+   {tool==='reports'&&<Observations observations={reports} onChange={setReports} startOpen={location.hash===reportEntryHash}/>}
    {tool==='about'&&<div className='about-content'><h2>Weather, along the railway.</h2><p>RWP brings together the north line, its connected branches, weather, stream gauges and watershed information.</p><p>Forecasts and custom alerts support awareness and inspection planning. They do not establish safe track conditions or replace railway instructions.</p><h3>Coverage</h3><p>{network?.subdivisions.map(s=>s.name).join(' · ')}</p><FeedHealth now={now}/><a href={base+'data/pilot-scorecard.json'} target='_blank' rel='noreferrer'>Birch and Armley pilot scorecard (JSON)</a><a href='https://api.weather.gc.ca/collections/weather-alerts' target='_blank' rel='noreferrer'>Environment Canada weather alerts source</a><h3>Public historical data</h3><p>Select a gauge, then Browse history and choose a period-ending date. Select an observed temperature station to choose an exact archive date. Temperature archives contain daily mean, minimum and maximum; they do not recreate an exact-hour weather map. Missing dates remain unavailable.</p><a href={base+'data/water-coverage.json'} target='_blank' rel='noreferrer'>Gauge archive coverage and downloads</a><a href={base+'data/temperature-observations.json'} target='_blank' rel='noreferrer'>Temperature station directory and archive paths</a><h3>Read the sources</h3>{['DATA-SOURCES','METHODS','MAP-LAYER-DATA','GAUGE-HISTORY','RESEARCH','AI','MODEL-EXTENSIONS','RAILWAY-ASSETS','OBSERVED-TEMPERATURES','WATER-COVERAGE'].map(name=><a key={name} href={base+'docs/'+name+'.md'} target='_blank' rel='noreferrer'>{name.replaceAll('-',' ').toLowerCase()} <ExternalLink size={14}/></a>)}<p>{network?.metadata.attribution} Historical geometry and calculated mileposts require confirmation.</p><a href={repository} target='_blank' rel='noreferrer'>Project on GitHub <ExternalLink size={14}/></a></div>}
   </div></section></div>}
  </div>;
