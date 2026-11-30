@@ -50,3 +50,7 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 
 - Preserve all four candidates at `#armley-section` and their individual B1–B4 links. Use the [drainage rebuild procedure](research/tisdale/armley-drainage-method.md) when updating the crossing outlines. A drainage outline requires an identified outlet. Keep the river gauge downstream, and distinguish a possible upstream road report from a confirmed rail impact. The [research notes](docs/RESEARCH.md#tisdale--armley) describe the Highway 335 location uncertainty.
 - Use publication time for posts and revisions and measurement time for hourly discharge. Verify the replay before and after a source appears, and keep unknown stage, historical posting delay and alert time explicit.
+
+## Historical warning comparison
+
+- Rebuild the fixed `#compare-crossings` results with `python scripts/build_crossing_comparison.py`. The [comparison method](docs/METHODS.md#historical-validation) applies the same research rule at each gauge and leaves B4 unresolved. Preserve historical input qualifiers, public post times, station-to-crossing direction and geographic uncertainty. Only enable a live alert rule when separately requested.
