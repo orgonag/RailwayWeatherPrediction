@@ -30,7 +30,7 @@ function link(label:string, url:string) {
   return a;
 }
 
-function forecastAvailable(f:CommunityForecast, now:Date) {
+export function forecastAvailable(f:CommunityForecast, now:Date) {
   return f && typeof f.name==='string' && typeof f.sourceUrl==='string'
     && f.sourceUrl.startsWith('https://weather.gc.ca/')
     && Number.isFinite(f.lat) && Math.abs(f.lat)<=90 && Number.isFinite(f.lon) && Math.abs(f.lon)<=180
@@ -98,14 +98,14 @@ function popupOptions(map:L.Map):L.PopupOptions {
     autoPanPaddingTopLeft:L.point(12,top),autoPanPaddingBottomRight:L.point(12,35)};
 }
 
-export function useOfficialWeatherLayers(mapRef:RefObject<L.Map|null>, options?:OfficialWeatherMapOptions) {
+export function useOfficialWeatherLayers(mapRef:RefObject<L.Map|null>, options?:OfficialWeatherMapOptions, individualForecasts=true) {
   const current=useRef(options);
   current.current=options;
   const forecasts=options?.forecasts;
   const warnings=options?.warnings;
   const now=options?.now;
   // Advance time-sensitive eligibility without closing an open popup every clock tick.
-  const available=now && options?.showForecasts!==false ? forecasts?.filter(f=>forecastAvailable(f,now)) : [];
+  const available=now && options?.showForecasts!==false && individualForecasts ? forecasts?.filter(f=>forecastAvailable(f,now)) : [];
   const forecastKey=available?.map(f=>f.id+(datedForecast(f,now!)?'-dated':'')).join('|');
   const active=now && warnings && options?.showWarnings!==false ? activeWarnings(warnings,now) : [];
   const warningKey=active.map(w=>w.id).join('|');

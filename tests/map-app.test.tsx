@@ -24,7 +24,6 @@ it('updates the selected-location temperature at +72h and retains a following24h
   window.history.replaceState(null,'','#map');
   render(<App/>);
   const select=await screen.findByRole('button',{name:'Select test location'});
-  expect((screen.getByLabelText('Weather layer') as HTMLSelectElement).value).toBe('temperature');
   expect(screen.getByTestId('map-weather').textContent).toBe('no raster');
   expect(screen.getByTestId('map-rail-handler').textContent).toBe('point');
   expect(screen.queryByLabelText('Forecast hour offset')).toBeNull();
@@ -36,6 +35,7 @@ it('updates the selected-location temperature at +72h and retains a following24h
   expect(screen.getByLabelText('Temperature at selected time').textContent).toContain('72');
   expect(screen.getByLabelText('Next24h total water equivalent').textContent).toContain('24');
   expect(screen.getByLabelText('Next24h liquid rain').textContent).toContain('18');
+  fireEvent.click(screen.getByRole('button',{name:'Map layers'}));
   fireEvent.click(screen.getByRole('button',{name:/^Period$/}));
   const end=new Date(start+(72+12-6)*3600000).toISOString().slice(0,16);
   fireEvent.change(screen.getByLabelText('Precipitation period end'),{target:{value:end}});

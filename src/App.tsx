@@ -48,7 +48,7 @@ export default function App() {
   }
   const map=!summary && !studies;
   return <div className={map?'workspace-shell workspace-map-shell':'workspace-shell'} key={studies?'studies':summary?'summary':'map'}>
-    <WorkspaceHeader studies={studies}/>
+    {!map&&<WorkspaceHeader studies={studies}/>}
     <Suspense fallback={loading}>{map?<CorridorMap/>:studies?<WashoutStudies/>:<WeatherSummary/>}</Suspense>
   </div>;
 }

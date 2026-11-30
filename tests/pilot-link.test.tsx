@@ -21,6 +21,7 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();history.replaceState(null,'','/')
 
 it('links the section inspection watches from the map and both study pages',async()=>{
   openApp();
+  fireEvent.click(await screen.findByRole('button',{name:'More tools'}));
   fireEvent.click(await screen.findByRole('link',{name:'Washout studies'}));
   const comparison=await screen.findByRole('link',{name:/Compare inspection watches/});
   expect(comparison.getAttribute('href')).toBe('#compare-crossings');

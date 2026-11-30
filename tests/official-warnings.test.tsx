@@ -36,6 +36,15 @@ it('shows the exact official bulletin; stale or failed feeds cannot declare a cl
   expect(screen.getByText(/Latest alert status unconfirmed/)).toBeTruthy();
   expect(screen.queryByText(/No active alerts/)).toBeNull();
 });
+it('distinguishes a recent empty regional scan from unavailable regional coverage on the overview',()=>{
+  const {rerender}=render(<OfficialWarnings snapshot={snapshot([])} now={now}/>);
+  expect(screen.getByText(/No active bulletins in the monitored region/i)).toBeTruthy();
+  rerender(<OfficialWarnings snapshot={snapshot([])} now={now} failed/>);
+  expect(screen.queryByText(/No active bulletins/i)).toBeNull();
+  expect(screen.getByText(/status unconfirmed/i)).toBeTruthy();
+  rerender(<OfficialWarnings now={now} failed/>);
+  expect(screen.getByText(/warning status is unavailable/i)).toBeTruthy();
+});
 it('rejects a partial official download even when the first page was empty',async()=>{
   vi.stubGlobal('fetch',async()=>Response.json({type:'FeatureCollection',features:[],numberMatched:1,links:[]}));
   await expect(currentWarnings(new AbortController().signal)).rejects.toThrow('Incomplete');

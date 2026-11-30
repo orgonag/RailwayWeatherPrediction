@@ -74,6 +74,7 @@ it('retains a newer live catalog and selected forecast when a delayed cached fee
   fireEvent.click(select);
   await waitFor(() => expect(screen.getByLabelText('Forecast map model run').textContent).toBe(liveCatalog.products.precipitationType.runTime));
   await waitFor(() => expect(screen.getByLabelText('Temperature at selected time').textContent).toBe('12.0 °C'));
+  fireEvent.click(screen.getByRole('button',{name:'More tools'}));
   await waitFor(() => expect((screen.getByRole('button',{name:'Refresh weather'}) as HTMLButtonElement).disabled).toBe(false));
   await act(async () => {slowHydrology.resolve(Response.json(hydrology));});
   expect(screen.getByLabelText('Forecast map model run').textContent).toBe('2026-10-28T03:00:00Z');
