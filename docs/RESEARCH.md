@@ -8,6 +8,12 @@ The user's hypothesis is that residents report water issues upstream before thos
 
 The April 21 replay contains five publisher or community posts and 33 verified public reshares across four distinct reports or requests. They include a municipal Elfros road notice, a Foam Lake warning for Milligan Creek, its fire department relay and a later sandbagging request. A separate public Wynyard community post reported crews pumping water twice that day. It gave no road or watercourse. The Elfros source identified the municipality only. The Foam Lake posts describe another drainage or a volunteer assembly location. Group publishers by canonical notice when counting corroboration and retain the publication time of each share. The app displays a separate search-results list for unreviewed links. [Reviewed originals](https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/reviewed-social.json) · [Share-history method](https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/birch/share-history.md)
 
+### April 15–21 search
+
+The [week view](https://orgonag.github.io/RailwayWeatherPrediction/#birch-week) contains eight dated Facebook and X publisher or community posts covering seven underlying notices or reports. The April 15 Mount Hope post included four road-closure maps. The other two additions are WSA’s April 17 spring outlook and April 18 high-flow advisory on X. Their linked agency bulletins provide the forecast context. The 33 verified public copies in the day replay all circulated on April 21. The search has yet to establish an April 15–21 original photo that shows a flooded highway beside the rail line. [Mount Hope maps](https://www.facebook.com/mounthope279/posts/pfbid0Fkff6WuFUeyZajfwB5wLkuBdPydqzKtJ6MEsN2ixzxLsTtLbjnhQEPR8uAhsbAd3l) · [April 17 X post](https://x.com/WSASK/status/2045156594007367833) · [April 18 X post](https://x.com/WSASK/status/2045535917574943207)
+
+The Mount Hope notices locate closures on RR 2201 between TWP 294 and 300, RR 2205 between TWP 290 and 294, RR 2191 between TWP 300 and 302, and TWP 270 between RR 2194 and 2192. These road numbers place all four stretches in ranges 19–20 west of the second meridian. The federal township polygons for those ranges from townships 26 through 31 extend east to longitude −104.5194. The westernmost longitude of the modelled Birch footprint is −104.1942. This geographic separation rules out these stretches as upstream reports for the crossing. [Saskatchewan civic road numbering](https://rmofmervin.ca/mrws/uploaded_files/dir_197_198/Civic%20Addressing%20and%20Road%20Naming%20Information%20Guide.pdf) · [Federal township grid](https://data.sac-isc.gc.ca/geomatics/rest/services/AGOL_FEATURE_SERVICES/SK_Cadastral_E/MapServer/0) · [Birch footprint](../public/data/birch-section-drainage.geojson)
+
 ## Earlier Birch Creek / Elfros screening
 
 - User confirmed the **05MA011** gauge and most recently recalled railway issues **April 22–24**. This supersedes the earlier approximate April 20 benchmark.
@@ -25,13 +31,13 @@ Official April 17/18 warnings provide regional context but do not substitute for
 
 ## Tisdale / Armley
 
-- User recalled railway threat on **May 4–5** and major washout by **May 6**, at three bridges north of MP 100 within roughly three miles. Year 2026 remains the working assumption; exact times/assets are not independently verified.
-- Four public bridge geometries were screened near Armley, estimated MPs **114.77, 115.73, 116.57 and 116.88**. These calculated values do not identify the exact three user-described structures.
+- The April–May 2026 case examines the Tisdale Subdivision north of Tisdale. The public sources reviewed establish road impacts. The railway impact time and affected structures remain unverified.
+- Four public bridge geometries were screened near Armley at estimated MPs **114.77, 115.73, 116.57 and 116.88**. Each structure remains a candidate.
 - **Correction preserved:** an earlier claim of exact bridge MPs **116.7, 118.0 and 119.1**, attributed to bulletin page 34, was false and retracted. That page did not support those bridge mileages. Do not reinstate those values as verified locations.
 - Armley gauge **05KB003**, gross basin **4,925.45 km²**. The gauge basin is not a set of individual bridge catchments.
-- Of five previously screened report cues, one was approximately inside the gross basin, two outside and two unresolved. Original social publication timestamps were not established. No social advance-warning duration is proven.
+- Of five earlier report locations, one was approximately inside the gross basin, two outside and two unresolved. A crossing-specific warning duration requires both a verified upstream connection and an independently dated rail impact.
 
-See `research/tisdale/` for geography, screening, source metadata, corrections and timeline.
+The April 29–May 5 study verifies five Connaught Facebook posts, a traveller’s independent Highway 35 observation and 168 hourly gauge readings. The Armley gauge rose from **335.9 m³/s at the start of May 3 to 391.7 at the start of May 4**. Connaught’s **May 3, 10:33 a.m. CST** Highway 335 washout notice preceded local news by 2 hours 54 minutes. On **Wednesday, May 6 at 11:32 a.m.** the RM warned of another possible wave while the gauge was falling. On Thursday WSA kept the high-flow advisory in effect. [Armley flood study, chart and hourly data](../research/tisdale/armley-flood-study.md) · [Geographic screening and source records](../research/tisdale/)
 
 ## How to test the idea properly
 

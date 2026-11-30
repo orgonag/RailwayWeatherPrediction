@@ -6,6 +6,7 @@ import math
 import os
 import re
 from datetime import date, datetime, time, timedelta, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
@@ -13,7 +14,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 from birch_page_ocr import MAX_PHOTOS, read_photo
-from refresh_social import FEED_ERRORS, ROOT, failure_reason, instant, iso, plain_text
+from refresh_social import FEED_ERRORS, ROOT, failure_reason, get_bytes, instant, iso, plain_text
 
 UTC = timezone.utc
 CST = timezone(timedelta(hours=-6))
@@ -27,6 +28,7 @@ LABELS = {
     'waterportal-archive': 'Public WaterPortal author archive',
     'foam-lake': 'Town of Foam Lake public bulletin archive',
     'regional-press': 'Clark’s Crossing Gazette regional coverage',
+    'wsa-archive': 'Saskatchewan Water Security Agency bulletin archive',
     'reviewed-links': 'Reviewed public originals',
 }
 ALLOWED_HOSTS = {
@@ -36,7 +38,9 @@ ALLOWED_HOSTS = {
     'waterportal-archive': {'bsky.app'},
     'foam-lake': {'foamlake.com', 'www.foamlake.com'},
     'regional-press': {'ccgazette.ca', 'www.ccgazette.ca'},
+    'wsa-archive': {'wsask.ca', 'www.wsask.ca'},
 }
+PUBLISHER_DOMAINS = {'foam-lake': 'foamlake.com', 'regional-press': 'ccgazette.ca', 'wsa-archive': 'wsask.ca'}
 # Wide discovery terms include adjacent communities and road aliases on purpose.
 # Search hits and platform geotags need a separate review of the reported scene.
 PLACES = ('Elfros', 'Wishart', 'Rushville', 'Krasne', 'Wynot', 'Kutawa', 'Touchwood',
@@ -95,6 +99,81 @@ def source_url(value, source):
     if not parts.path.strip('/'):
         return None
     return urlunsplit(('https', parts.netloc, parts.path, '', ''))
+
+
+def linked_post_url(value):
+    """Accept public post-shaped links, without following redirects or requesting a platform."""
+    if not isinstance(value, str) or len(value) > 2048 or re.search(r'[\s\\\x00-\x1f]', value):
+        return None
+    try:
+        parts = urlsplit(value)
+        if parts.scheme != 'https':
+            return None
+        parts = parts._replace(netloc=parts.netloc.lower())
+        if parts.netloc == 'mobile.twitter.com':
+            parts = parts._replace(netloc='twitter.com')
+        if parts.netloc in ALLOWED_HOSTS['x-search']:
+            path = re.sub(r'/(?:photo|video)/\d+/?$', '', parts.path).rstrip('/')
+            return source_url(urlunsplit(parts._replace(path=path)), 'x-search')
+        if parts.netloc not in ALLOWED_HOSTS['facebook-pages']:
+            return None
+        # Keep a direct link to the post. Share buttons and links to profiles or comments
+        # provide no evidence of a particular original post being cited.
+        query = parse_qs(parts.query)
+        if {'comment_id', 'reply_comment_id'} & query.keys():
+            return None
+        identifier = r'(?:\d+|pfbid[A-Za-z0-9]+)'
+        if parts.path in ('/permalink.php', '/story.php'):
+            if not re.fullmatch(identifier, (query.get('story_fbid') or [''])[0]):
+                return None
+            if not (query.get('id') or [''])[0].isdigit():
+                return None
+        elif parts.path in ('/photo', '/photo/', '/photo.php'):
+            if not (query.get('fbid') or [''])[0].isdigit():
+                return None
+            parts = parts._replace(path='/photo/')
+        elif photo := re.fullmatch(r'/[\w.-]+/photos/(?:[\w.-]+/)?(\d+)/?', parts.path):
+            parts = parts._replace(path='/photo/', query=urlencode({'fbid': photo[1]}))
+        elif not re.fullmatch(r'/(?:[\w.-]+/(?:posts|videos)|groups/[\w.-]+/(?:posts|permalink)|reel)/'
+                              + identifier + r'/?', parts.path):
+            return None
+        else:
+            parts = parts._replace(path=parts.path.rstrip('/'))
+        return source_url(urlunsplit(parts._replace(netloc='www.facebook.com')), 'facebook-pages')
+    except ValueError:
+        return None
+
+
+class ArticlePostLinks(HTMLParser):
+    """Read anchors, official embedded posts, and whole-URL text from an article body."""
+
+    def __init__(self):
+        super().__init__()
+        self.links = set()
+
+    def add(self, value):
+        url = linked_post_url(value)
+        if url:
+            self.links.add(url)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'a':
+            self.add(attrs.get('href'))
+        elif tag in ('blockquote', 'div'):
+            self.add(attrs.get('cite') or attrs.get('data-href'))
+        elif tag == 'iframe':
+            src = attrs.get('src') or ''
+            if src.startswith('https://www.facebook.com/plugins/post.php?'):
+                self.add((parse_qs(urlsplit(src).query).get('href') or [''])[0])
+            elif src.startswith('https://platform.twitter.com/embed/Tweet.html?'):
+                tweet = (parse_qs(urlsplit(src).query).get('id') or [''])[0]
+                if tweet.isdigit():
+                    self.add('https://x.com/i/status/' + tweet)
+
+    def handle_data(self, data):
+        if self.lasttag not in ('script', 'style') and data.strip().startswith('https://'):
+            self.add(data.strip())
 
 
 def place_hint(text):
@@ -301,7 +380,7 @@ def waterportal_pages(get, start, end, limit):
 
 
 def publisher_pages(get, source, start, end, limit):
-    domain = 'foamlake.com' if source == 'foam-lake' else 'ccgazette.ca'
+    domain = PUBLISHER_DOMAINS[source]
     # WP filters site-local post_date. Pad the request across time zones and enforce
     # the exact half-open window using the publisher's independent date_gmt field.
     params = {'after': (start - timedelta(days=1)).replace(tzinfo=None).isoformat(timespec='seconds'),
@@ -332,15 +411,28 @@ def publisher_pages(get, source, start, end, limit):
             in_window += 1
             text = plain_text(row['title']['rendered'] + ' ' + row['content']['rendered'])
             location = place_hint(text)
-            if not WATER.search(text) or (source == 'regional-press' and not location):
+            if source == 'wsa-archive':
+                # Broad provincial outlook areas are leads only. Yorkton and Tisdale
+                # can bound an advisory without placing flooding at Birch Creek.
+                region = re.search(r'\b(?:Yorkton|Tisdale)\b', text, re.I)
+                if not (location or region) or not (WATER.search(text) or re.search(r'\bhigh[ -]flow\b', text, re.I)):
+                    continue
+                reason = 'Provincial water bulletin names communities in the wider region; review its coverage'
+            elif not WATER.search(text) or (source == 'regional-press' and not location):
                 continue
-            if source == 'foam-lake':
+            elif source == 'foam-lake':
                 reason = 'Public town bulletin mentions water; verify drainage'
             elif re.search(r'\b(?:outlook|forecast|expected)\b', text, re.I):
                 reason = f'Regional news mentions {location} in a water outlook; review the original'
             else:
                 reason = f'Regional water reporting mentions {location}; check the original and event date'
-            found.append(candidate(source, row['link'], stamp, reason, mentionedPlace=location))
+            article = candidate(source, row['link'], stamp, reason, mentionedPlace=location)
+            if article:
+                embedded = ArticlePostLinks()
+                embedded.feed(row['content']['rendered'])
+                embedded.close()
+                article['_linkedPostUrls'] = sorted(embedded.links)
+                found.append(article)
         more = len(rows) == params['per_page']
         yield in_window, found, more and i + 1 == limit
         if not more:
@@ -389,12 +481,16 @@ def discover(start, end, *, now, env, rows, previous=None, get=request_json, lim
     previous = previous or {}
     prior = {c['sourceUrl']: c for c in previous.get('candidates', [])
              if (stamp := instant(c.get('publishedAt'))) and start <= stamp < end}
+    old_citations = {(post['postUrl'], ref['articleUrl']): ref for post in previous.get('linkedPosts', [])
+                     for ref in post['citations']
+                     if (stamp := instant(ref.get('articlePublishedAt'))) and start <= stamp < end}
+    citations = {}
     old_sources = {s['id']: s for s in previous.get('sources', [])}
     sources, found = [], {}
     enabled_x = env.get('RWP_X_SEARCH_ENABLED') == 'true' and env.get('RWP_X_BEARER_TOKEN')
     page_ids = [p.strip() for p in env.get('RWP_FACEBOOK_PAGE_IDS', '').split(',') if p.strip()]
     enabled_fb = env.get('RWP_FACEBOOK_PAGE_TOKEN') and page_ids
-    for source in ('x-search', 'facebook-pages', 'bluesky-search', 'waterportal-archive', 'foam-lake', 'regional-press'):
+    for source in ('x-search', 'facebook-pages', 'bluesky-search', 'waterportal-archive', *PUBLISHER_DOMAINS):
         status = {'id': source, 'label': LABELS[source], 'status': 'not-configured', 'scanned': None, 'detail': ''}
         sources.append(status)
         if source == 'x-search' and not enabled_x:
@@ -438,9 +534,17 @@ def discover(start, end, *, now, env, rows, previous=None, get=request_json, lim
                 scanned += count
                 truncated |= capped
                 for post in candidates:
-                    if not post or not start <= instant(post['publishedAt']) < end:
+                    published = instant(post['publishedAt']) if post else None
+                    if not published or not start <= published < end:
                         continue
                     url = post['sourceUrl']
+                    for linked in post.pop('_linkedPostUrls', []):
+                        key = (linked, url)
+                        prior_seen = instant(old_citations.get(key, {}).get('firstSeenAt'))
+                        first_seen = iso(prior_seen) if prior_seen and prior_seen >= published else checked
+                        citations[key] = {'publisherId': source, 'articleUrl': url,
+                                          'articlePublishedAt': post['publishedAt'],
+                                          'firstSeenAt': first_seen}
                     old = prior.get(url, {})
                     same = all(old.get(k) == v for k, v in post.items())
                     first_seen = old.get('firstSeenAt') if same else None
@@ -457,17 +561,29 @@ def discover(start, end, *, now, env, rows, previous=None, get=request_json, lim
                 error.close()
         if status['status'] in ('partial', 'unavailable'):
             # A failed or capped search cannot show that a previously found result was removed.
+            for key, reference in old_citations.items():
+                if reference['publisherId'] == source and reference['articleUrl'] not in found:
+                    citations.setdefault(key, reference)
             for url, old in prior.items():
                 if old['sourceId'] == source:
                     found.setdefault(url, old)
             if source == 'x-search' and old_sources.get(source, {}).get('coveredThrough'):
                 status['coveredThrough'] = old_sources[source]['coveredThrough']
-    reviewed = [row for row in reviewed_links(rows) if start <= instant(row['publishedAt']) < end]
+    ledger = list(reviewed_links(rows))
+    reviewed = [row for row in ledger if start <= instant(row['publishedAt']) < end]
     sources.append({'id': 'reviewed-links', 'label': LABELS['reviewed-links'], 'status': 'ok', 'scanned': len(rows),
                     'detail': 'Reviewed public permalinks on file; coverage is limited to those originals.'})
     verified_urls = {row[key] for row in reviewed for key in ('sourceUrl', 'originalUrl')}
+    known_posts = {linked_post_url(row[key]) for row in ledger for key in ('sourceUrl', 'originalUrl')}
+    linked_posts = {}
+    for (url, _), reference in sorted(citations.items()):
+        if url not in known_posts:
+            platform = 'x' if url.startswith('https://x.com/') else 'facebook'
+            post = linked_posts.setdefault(url, {'platform': platform, 'postUrl': url,
+                                                  'publishedAt': None, 'citations': []})
+            post['citations'].append(reference)
     return {'startAt': iso(start), 'endExclusive': iso(end), 'checkedAt': checked, 'sources': sources,
-            'manualSearches': manual_searches(start, end),
+            'manualSearches': manual_searches(start, end), 'linkedPosts': list(linked_posts.values()),
             'candidates': sorted((c for url, c in found.items() if url not in verified_urls),
                                  key=lambda c: (c['publishedAt'], c['sourceUrl']), reverse=True),
             'reviewed': sorted(reviewed, key=lambda r: (r['publishedAt'], r['originalUrl']))}
@@ -491,24 +607,58 @@ def read_ledger():
     return json.loads(LEDGER.read_text(encoding='utf-8'))
 
 
+def municipal_facebook(start, now, previous=None, *, archive=False, get=get_bytes):
+    """Watch the municipal homepage. Its relative dates cannot date a Facebook original."""
+    checked = iso(now)
+    result = {'checkedAt': checked, 'scanned': None, 'posts': []}
+    if archive:
+        return {**result, 'status': 'snapshot-only',
+                'detail': 'The town homepage shows its latest cards. It has no date-searchable Facebook archive.'}
+    from birch_municipal_facebook import get_cards
+    prior = {p['postUrl']: p for p in (previous or {}).get('posts', [])
+             if isinstance(p, dict) and linked_post_url(p.get('postUrl')) == p.get('postUrl')
+             and str(p.get('postUrl')).startswith('https://www.facebook.com/')
+             and p.get('postUrl') and instant(p.get('firstSeenAt')) and instant(p.get('lastSeenAt'))
+             and isinstance(p.get('reason'), str)}
+    retained = {url: p for url, p in prior.items() if start <= instant(p['lastSeenAt']) <= now}
+    try:
+        count, found = get_cards(get('https://foamlake.com/'), linked_post_url)
+        for post in found:
+            url = post['postUrl']
+            retained[url] = {**post, 'firstSeenAt': prior.get(url, {}).get('firstSeenAt', checked), 'lastSeenAt': checked}
+        result.update(status='ok', scanned=count,
+                      detail='Public Facebook cards republished by the Town of Foam Lake. Dates below record when this app saw each link.')
+    except FEED_ERRORS as error:
+        result.update(status='unavailable', detail=failure_reason(error))
+        if isinstance(error, HTTPError):
+            error.close()
+    result['posts'] = sorted(retained.values(), key=lambda p: (p['lastSeenAt'], p['postUrl']), reverse=True)
+    return result
+
+
 def main():
-    parser = argparse.ArgumentParser(description='Search one Saskatchewan calendar day for Birch-area public evidence.')
-    parser.add_argument('--day', required=True, type=date.fromisoformat, help='Saskatchewan calendar day YYYY-MM-DD')
+    parser = argparse.ArgumentParser(description='Search completed Saskatchewan calendar days for Birch-area public evidence.')
+    parser.add_argument('--day', required=True, type=date.fromisoformat, help='First Saskatchewan date, YYYY-MM-DD')
+    parser.add_argument('--through', type=date.fromisoformat, help='Last Saskatchewan date, inclusive (default: first date)')
     parser.add_argument('--output', required=True, type=Path, help='Archive result JSON, separate from the live feed')
     parser.add_argument('--page-limit', default=DEFAULT_PAGES, type=int, choices=range(1, MAX_PAGES + 1))
     parser.add_argument('--with-x', action='store_true', help='Enable the paid X archive only with configured authorization')
     args = parser.parse_args()
     if args.output.resolve() == (ROOT / 'public/data/local-reports.json').resolve():
         parser.error('Select an archive output separate from the live feed')
-    start = datetime.combine(args.day, time.min, CST).astimezone(UTC)
-    end = start + timedelta(days=1)
+    last = args.through or args.day
+    if last < args.day:
+        parser.error('The last date must be on or after the first date')
     now = datetime.now(UTC)
-    if end > now:
+    if last >= now.astimezone(CST).date():
         parser.error('Select a completed Saskatchewan day')
+    start = datetime.combine(args.day, time.min, CST).astimezone(UTC)
+    end = datetime.combine(last + timedelta(days=1), time.min, CST).astimezone(UTC)
     env = dict(os.environ)
     if not args.with_x:
         env.pop('RWP_X_SEARCH_ENABLED', None)
     result = discover(start, end, now=now, env=env, rows=read_ledger(), limit=args.page_limit, archive=True)
+    result['municipalFacebook'] = municipal_facebook(start, now, archive=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile('w', dir=args.output.parent, encoding='utf-8', delete=False) as target:
         json.dump(result, target, ensure_ascii=False, indent=2)
@@ -517,6 +667,9 @@ def main():
     for s in result['sources']:
         print(f"{s['label']}: {s['status']} – {s['detail']}")
     print(f"Reviewed source posts: {len(result['reviewed'])}. Additional leads: {len(result['candidates'])}.")
+    if args.with_x and not any(s['id'] == 'x-search' and s['status'] == 'ok' for s in result['sources']):
+        print('The requested native X archive search was incomplete. See provider status in the saved result.')
+        return 1
     return 0 if any(s['status'] in ('ok', 'partial') for s in result['sources'] if s['id'] != 'reviewed-links') else 1
 
 

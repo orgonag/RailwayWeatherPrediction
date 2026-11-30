@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, Route } from 'lucide-react';
 import type { Feature } from 'geojson';
 import { timeLabel } from '../lib/presentation';
 import {
-  ELFROS_AREA, SECTION_DAY, SECTION_START, isAreaFeature, readAmplification, readDiscovery, reviewedBy, routeToBirch,
+  ELFROS_AREA, SECTION_DAY, SECTION_HASH, SECTION_START, isAreaFeature, readAmplification, readDiscovery, reviewedBy, routeToBirch,
   routingLabels, readingsBy, safePublicUrl, sectionClock, validDrainage,
   type Archive, type Reading, type Routing,
 } from '../map/birch-section';
@@ -12,6 +12,9 @@ import SearchCoverage from './BirchSearchCoverage';
 import './birch-section.css';
 
 const base = import.meta.env.BASE_URL + 'data/';
+const weekStart = SECTION_START - 6*SECTION_DAY;
+const weekDates = Array.from({length:7}, (_,i)=>new Date(weekStart+i*SECTION_DAY).toLocaleDateString('en-CA',
+  {timeZone:'America/Regina', month:'long',day:'numeric'}));
 function useFile<T>(name: string, parse: (raw: unknown) => T | null, refresh = false) {
   const [result, setResult] = useState<{file: string; value: T | null; failed: boolean} | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -46,7 +49,16 @@ const parseReplay = (v: unknown) => {
   const data = readDiscovery(v);
   return data && Date.parse(data.startAt) === SECTION_START && Date.parse(data.endExclusive) === SECTION_START+SECTION_DAY ? data : null;
 };
+const parseWeek = (v: unknown) => {
+  const data = readDiscovery(v);
+  return data && Date.parse(data.startAt) === weekStart && Date.parse(data.endExclusive) === SECTION_START+SECTION_DAY ? data : null;
+};
 const parseLive = (v: unknown) => readDiscovery((v as {discovery?:unknown} | null)?.discovery);
+const searchFiles = {
+  replay: ['birch-april21-search.json',parseReplay],
+  week: ['birch-april15-21-search.json',parseWeek],
+  latest: ['local-reports.json',parseLive],
+} as const;
 
 function FlowChart({readings, asOf}: {readings: Reading[]; asOf: number}) {
   const line = readings.filter(r => r.flow !== null);
@@ -65,19 +77,22 @@ function FlowChart({readings, asOf}: {readings: Reading[]; asOf: number}) {
   </svg>;
 }
 
-export default function BirchSection() {
-  const [mode,setMode] = useState<'replay'|'latest'>('replay');
+export default function BirchSection({mode}: {mode:keyof typeof searchFiles}) {
   const [minute,setMinute] = useState(1439);
+  const [weekDay,setWeekDay] = useState(6);
   const [playing,setPlaying] = useState(false);
   const isReplay = mode === 'replay';
+  const isWeek = mode === 'week';
+  const isLive = mode === 'latest';
   const geometry = useFile('birch-section-drainage.geojson', parseDrainage);
   const municipality = useFile('birch-report-area.geojson', parseArea);
   const gauge = useFile('birch-april21-gauge.json', parseArchive);
   const amplification = useFile('birch-april21-amplification.json', readAmplification);
-  const search = useFile(isReplay ? 'birch-april21-search.json' : 'local-reports.json', isReplay ? parseReplay : parseLive, !isReplay);
-  const cutoff = isReplay ? SECTION_START + minute*60_000 : Date.now();
-  const reports = useMemo(() => reviewedBy(search.data?.reviewed ?? [], isReplay ? SECTION_START : cutoff-7*SECTION_DAY,cutoff),
-    [search.data, isReplay, cutoff]);
+  const [searchFile,parseSearch] = searchFiles[mode];
+  const search = useFile(searchFile, parseSearch, isLive);
+  const cutoff = isReplay ? SECTION_START + minute*60_000 : isWeek ? weekStart+(weekDay+1)*SECTION_DAY-1 : Date.now();
+  const start = isReplay ? SECTION_START : isWeek ? weekStart : cutoff-7*SECTION_DAY;
+  const reports = useMemo(() => reviewedBy(search.data?.reviewed ?? [], start,cutoff), [search.data,start,cutoff]);
   const classes = reports.map(r => routeToBirch(r,geometry.data));
   const originals = new Set(reports.map(r => r.originalUrl)).size;
   const shares = isReplay ? (amplification.data?.shares ?? []).filter(s => Date.parse(s.publishedAt) <= cutoff) : [];
@@ -98,7 +113,8 @@ export default function BirchSection() {
     return [...new Set([0,12*60,22*60+30,1439,...minutes])].filter(n=>n>=0 && n<=1439).sort((a,b)=>a-b);
   }, [search.data,amplification.data]);
   useEffect(() => {
-    if (!playing || !isReplay) return;
+    if (!isReplay) {setPlaying(false); return;}
+    if (!playing) return;
     if (minute >= 1439) {setPlaying(false); return;}
     const next = Math.min(minute+30, milestones.find(n=>n>minute) ?? 1439, 1439);
     const timer = window.setTimeout(() => setMinute(next), 750);
@@ -111,8 +127,9 @@ export default function BirchSection() {
       <header className="birch-title"><div><p className="birch-kicker"><Route size={16}/> Wynyard Subdivision · calculated miles 99–100</p>
         <h1>Birch Creek at Elfros</h1></div>
         <div className="birch-tabs" role="group" aria-label="Section time mode">
-          <button aria-pressed={isReplay} onClick={()=>{setMode('replay');setPlaying(false);}}>April 21 replay</button>
-          <button aria-pressed={!isReplay} onClick={()=>{setMode('latest');setPlaying(false);}}>Latest reports</button>
+          <button aria-pressed={isWeek} onClick={()=>{window.location.hash='#birch-week';}}>April 15–21</button>
+          <button aria-pressed={isReplay} onClick={()=>{window.location.hash=SECTION_HASH;}}>April 21 replay</button>
+          <button aria-pressed={isLive} onClick={()=>{window.location.hash='#birch-latest';}}>Latest reports</button>
         </div>
       </header>
       <div className="birch-grid">
@@ -137,6 +154,11 @@ export default function BirchSection() {
           </details>}
         </div>
         <section className="birch-evidence" aria-label="Section evidence">
+          {isWeek && <div className="birch-time birch-week"><h2>April 15–21, 2026</h2>
+            <label htmlFor="birch-week-day">Show posts through the end of</label>
+            <select id="birch-week-day" value={weekDay} onChange={e=>setWeekDay(Number(e.target.value))}>
+              {weekDates.map((day,i)=><option key={day} value={i}>{day} CST</option>)}
+            </select></div>}
           {isReplay && <div className="birch-time">
             <label htmlFor="birch-time">April 21, 2026 · Saskatchewan time</label>
             <h2>{sectionClock(cutoff)} <small>CST</small></h2>
@@ -146,7 +168,7 @@ export default function BirchSection() {
             <div className="birch-jumps"><button onClick={()=>{if(minute===1439)setMinute(0);setPlaying(!playing);}}>{playing?'Pause':'Play day'}</button>
               {milestones.filter(m=>m>0).map(m=><button key={m} onClick={()=>seek(m)}>{m===1439?'End of day':sectionClock(SECTION_START+m*60000)}</button>)}</div>
           </div>}
-          <div className={'birch-result '+(status||'quiet')}><p className="birch-kicker">{isReplay ? 'Section at this time' : 'Section · past seven days'}</p>
+          <div className={'birch-result '+(status||'quiet')}><p className="birch-kicker">{isReplay ? 'Section at this time' : isWeek ? 'Section through '+weekDates[weekDay] : 'Section · past seven days'}</p>
             <h2>{status ? routingLabels[status] : !search.data ? (search.failed?'Search data unavailable':'Loading reports…') : 'No reviewed section report'}</h2>
             {status==='area' && <p>Municipal road flooding was reported. The affected roads and track conditions are unknown.</p>}
             {status==='upstream' && <p>A reviewed flood location falls inside the modelled drainage area for this crossing.</p>}
@@ -160,20 +182,21 @@ export default function BirchSection() {
               {comparison && comparison!==latest && ' · '+comparison.flow?.toFixed(1)+' m³/s at '+sectionClock(comparison.at)}</p>
             <FlowChart readings={water} asOf={cutoff}/><a href={gauge.data.sourceUrl} target="_blank" rel="noreferrer">Provisional gauge readings ↗</a></div>}
           {isReplay && gauge.failed && <p>Gauge archive unavailable. <button onClick={gauge.retry}>Retry gauge</button></p>}
-          <h3>{isReplay ? 'Public posts by this time' : 'Reviewed public posts'}</h3>
-          {!!reports.length && <p><strong>{reports.length+shareCount} verified public {reports.length+shareCount===1?'post':'posts'}</strong> · {originals} underlying {originals===1?'report':'reports'}
+          <h3>{isReplay ? 'Public posts by this time' : isWeek ? 'Publisher and community posts' : 'Reviewed public posts'}</h3>
+          {!!reports.length && <p><strong>{reports.length+shareCount} {isWeek ? 'reviewed' : 'verified public'} {reports.length+shareCount===1?'post':'posts'}</strong> · {originals} underlying {originals===1?'report':'reports'}
             {shareCount>0 && <> · includes {shareCount} public {shareCount===1?'reshare':'reshares'} from share histories</>}</p>}
           {isReplay && amplification.failed && <p>Public share-history counts unavailable. <button onClick={amplification.retry}>Retry counts</button></p>}
           {search.failed && <p role="status">Search update unavailable. <button onClick={search.retry}>Retry search</button></p>}
-          {!isReplay && search.data && <p>Last checked {timeLabel(search.data.checkedAt)} CST{Date.now()-Date.parse(search.data.checkedAt)>6*3_600_000?' · overdue':''}.</p>}
+          {isLive && search.data && <p>Last checked {timeLabel(search.data.checkedAt)} CST{Date.now()-Date.parse(search.data.checkedAt)>6*3_600_000?' · overdue':''}.</p>}
           {search.data && !reports.length && <p>No dated original in the reviewed set for this window.</p>}
           {reports.map((r,i)=>{
             const publisherShares = shares.filter(s=>s.originalUrl===r.sourceUrl);
+            const isAgencyPost = new URL(r.sourceUrl).hostname === 'x.com' && new URL(r.originalUrl).hostname === 'wsask.ca';
             return <article className="birch-post" key={r.sourceUrl}>
-            <div><strong>{r.sourceLabel || r.location}</strong><span className={'birch-route '+classes[i]}>{routingLabels[classes[i]]}</span></div>
+            <div><strong>{r.sourceLabel || r.location}</strong><span className={'birch-route '+classes[i]}>{isAgencyPost && classes[i]==='regional' ? r.hazard : routingLabels[classes[i]]}</span></div>
             <small>Published {isReplay ? sectionClock(r.publishedAt) : timeLabel(r.publishedAt)} CST</small>
-            <p>{r.summary}</p><a href={r.sourceUrl} target="_blank" rel="noreferrer">{r.sourceUrl===r.originalUrl ? 'Original post' : 'Publisher’s share'} ↗</a>
-            {r.sourceUrl!==r.originalUrl && <> · <a href={r.originalUrl} target="_blank" rel="noreferrer">Same underlying notice ↗</a></>}
+            <p>{r.summary}</p><a href={r.sourceUrl} target="_blank" rel="noreferrer">{isAgencyPost ? 'Original X post' : r.sourceUrl===r.originalUrl ? 'Original post' : 'Publisher’s share'} ↗</a>
+            {r.sourceUrl!==r.originalUrl && <> · <a href={r.originalUrl} target="_blank" rel="noreferrer">{isAgencyPost ? 'Agency bulletin' : 'Same underlying notice'} ↗</a></>}
             {publisherShares.filter(s=>s.context).map(s=><p key={s.publishedAt}>
               <strong>{sectionClock(s.publishedAt)} CST · Public reshare</strong><br/>{s.context}
             </p>)}
@@ -184,10 +207,12 @@ export default function BirchSection() {
             </details>}
           </article>;})}
           {isReplay && <p className="birch-note">Counts cover the public posts we could verify. Replay uses publication and measurement times. Historical app receipt times are unknown. Drainage uses mapping available today.</p>}
+          {isWeek && <p className="birch-note">The week uses each post’s publication time. Historical app receipt is unknown. <a href={SECTION_HASH}>View April 21 gauge readings and public reshares ↗</a></p>}
+          {isWeek && <p><a href="https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/tisdale/armley-flood-study.md" target="_blank" rel="noreferrer">Armley flood study · April 29–May 5 ↗</a></p>}
           <p><a href="#field-report">Save a public link for review on this device ↗</a></p>
           {search.data && <SearchCoverage data={search.data} asOf={cutoff}/>}
-          {isReplay && <details className="birch-coverage"><summary>Highway 16 photo and search limits</summary>
-            <p>The April 21 Elfros notice named no road. We could not verify an April 21 original showing water beside the railway.</p>
+          {!isLive && <details className="birch-coverage"><summary>Highway 16 photo and search limits</summary>
+            <p>The April 21 Elfros notice named no road. We could not verify an April 15–21 original showing water beside the railway.</p>
             <p>The Saskatchewan Highway Hotline posted a washout photo April 22 at 3:00 p.m. CST. Water was eroding a road edge. The caption gives no location and the railway cannot be identified in the image. <a href="https://www.facebook.com/photo/?fbid=1408769087959228&amp;set=a.253102363525912" target="_blank" rel="noreferrer">April 22 Highway Hotline photo ↗</a></p>
             <p>The Hotline’s 4:00 p.m. April 21 post warned of wind, freezing rain and snow across the province. <a href="https://www.facebook.com/SaskatchewanHighwayHotline/posts/pfbid02G9ASV3UfHpeatuTV2YUHdNS2BuMiP6xWMoEEqYhSj3ewTmcTQzFFSu36mk3rCiNcl" target="_blank" rel="noreferrer">April 21 weather advisory ↗</a></p>
             <p>The municipality identified a separate June 30 photo as Highway 16 east of Highway 35. <a href="https://www.facebook.com/permalink.php?story_fbid=pfbid02XzGvjTgpcGH1Q3usJJ2q4WqCMDvLCpYnLQ13R89C1Cgae4hKTh4afzTa39pJeWF8l&id=100076425725712" target="_blank" rel="noreferrer">June 30 municipal photo ↗</a></p>

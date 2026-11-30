@@ -6,6 +6,8 @@ A map-first railway weather workspace for **Hardisty → Wilkie → Sutherland �
 
 [Open the Birch Creek track section and April 21, 2026 replay](https://orgonag.github.io/RailwayWeatherPrediction/#birch-section). Select a time to see public notices, reshares and provisional gauge readings that predate it. Switch between the modelled drainage area and the crossing, or view the latest reviewed reports.
 
+[Explore the April 15–21 Elfros search](https://orgonag.github.io/RailwayWeatherPrediction/#birch-week) or [read the separate Armley flood study](research/tisdale/armley-flood-study.md). The weekly search dates each public Facebook or X post and links back to the original.
+
 **Source:** https://github.com/orgonag/RailwayWeatherPrediction
 
 ## What works

@@ -20,6 +20,17 @@ export type Reviewed = {
 };
 export type Coverage = { id: string; label: string; status: string; detail: string; scanned: number | null };
 export type Candidate = { sourceId: string; sourceUrl: string; publishedAt: string; firstSeenAt: string; reason: string };
+const publisherHosts = {
+  'foam-lake': 'foamlake.com', 'regional-press': 'ccgazette.ca', 'wsa-archive': 'wsask.ca',
+};
+type Citation = {
+  publisherId: keyof typeof publisherHosts; articleUrl: string; articlePublishedAt: string; firstSeenAt: string;
+};
+export type LinkedPost = { platform: 'facebook'|'x'; postUrl: string; publishedAt: null; citations: Citation[] };
+export type MunicipalFacebook = {
+  status: 'ok'|'unavailable'|'snapshot-only'; checkedAt: string; scanned: number|null; detail: string;
+  posts: {postUrl: string; reason: string; firstSeenAt: string; lastSeenAt?: string}[];
+};
 export type ShareGroup = { originalUrl: string; publishedAt: string; count: number; context?: string };
 export type Amplification = {
   date: string; sources: {originalUrl:string; sourceLabel:string; reviewedAt:string; method:string}[]; shares: ShareGroup[];
@@ -36,6 +47,8 @@ export function readAmplification(value: unknown): Amplification | null {
 export type Discovery = {
   startAt: string; endExclusive: string; checkedAt: string;
   reviewed: Reviewed[]; sources: Coverage[]; candidates: Candidate[];
+  linkedPosts?: LinkedPost[];
+  municipalFacebook?: MunicipalFacebook;
   manualSearches?: { label: string; url: string }[];
 };
 export type Routing = 'direct' | 'upstream' | 'area' | 'review' | 'outside' | 'regional';
@@ -51,6 +64,29 @@ export function safePublicUrl(value: unknown): value is string {
   } catch { return false; }
 }
 
+function publisherHost(url: unknown, domain: string) {
+  return safePublicUrl(url) && new URL(url).host.replace(/^www\./, '') === domain;
+}
+const validStamp = (s: unknown) => typeof s === 'string' && Number.isFinite(Date.parse(s));
+function validLinkedPost(p: LinkedPost) {
+  return p && (p.platform === 'x' || p.platform === 'facebook') && p.publishedAt === null
+    && publisherHost(p.postUrl, p.platform === 'x' ? 'x.com' : 'facebook.com')
+    && Array.isArray(p.citations) && p.citations.length > 0
+    && p.citations.every(c => c && Object.hasOwn(publisherHosts, c.publisherId)
+      && publisherHost(c.articleUrl, publisherHosts[c.publisherId])
+      && validStamp(c.articlePublishedAt) && validStamp(c.firstSeenAt)
+      && Date.parse(c.firstSeenAt) >= Date.parse(c.articlePublishedAt));
+}
+function validMunicipalFacebook(m: MunicipalFacebook) {
+  return m && ['ok','unavailable','snapshot-only'].includes(m.status)
+    && validStamp(m.checkedAt) && (m.scanned === null || (Number.isInteger(m.scanned) && m.scanned >= 0))
+    && typeof m.detail === 'string' && Array.isArray(m.posts)
+    && (m.status !== 'snapshot-only' || !m.posts.length)
+    && m.posts.every(p => p && publisherHost(p.postUrl, 'facebook.com') && typeof p.reason === 'string'
+      && validStamp(p.firstSeenAt) && (p.lastSeenAt === undefined ||
+        (validStamp(p.lastSeenAt) && Date.parse(p.lastSeenAt) >= Date.parse(p.firstSeenAt))));
+}
+
 export function readDiscovery(value: unknown): Discovery | null {
   if (!value || typeof value !== 'object') return null;
   const d = value as Discovery;
@@ -60,6 +96,8 @@ export function readDiscovery(value: unknown): Discovery | null {
     || typeof p.location !== 'string' || !Number.isFinite(Date.parse(p.publishedAt)))
     || d.sources.some(s => !s || typeof s.id !== 'string' || typeof s.label !== 'string' || typeof s.detail !== 'string')
     || d.candidates.some(c => !c || !safePublicUrl(c.sourceUrl) || !Number.isFinite(Date.parse(c.publishedAt)))) return null;
+  if (d.linkedPosts !== undefined && (!Array.isArray(d.linkedPosts) || !d.linkedPosts.every(validLinkedPost))) return null;
+  if (d.municipalFacebook !== undefined && !validMunicipalFacebook(d.municipalFacebook)) return null;
   return d;
 }
 

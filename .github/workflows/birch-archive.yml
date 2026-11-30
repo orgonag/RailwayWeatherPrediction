@@ -1,0 +1,53 @@
+name: Search the Birch Creek archive
+on:
+  workflow_dispatch:
+    inputs:
+      first:
+        description: First Saskatchewan date (YYYY-MM-DD)
+        required: true
+        default: '2026-04-15'
+      last:
+        description: Last Saskatchewan date, inclusive (YYYY-MM-DD)
+        required: true
+        default: '2026-04-21'
+      with_x:
+        description: Use the configured X full-archive entitlement (reads can incur charges)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  search:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install English OCR for authorized Page photos
+        if: vars.RWP_FACEBOOK_OCR_ENABLED == 'true' && vars.RWP_FACEBOOK_PAGE_IDS != ''
+        continue-on-error: true
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+      - name: Search public archives and configured providers
+        env:
+          FIRST_DAY: ${{ inputs.first }}
+          LAST_DAY: ${{ inputs.last }}
+          WITH_X: ${{ inputs.with_x }}
+          RWP_X_SEARCH_ENABLED: ${{ vars.RWP_X_SEARCH_ENABLED }}
+          RWP_X_BEARER_TOKEN: ${{ secrets.RWP_X_BEARER_TOKEN }}
+          RWP_FACEBOOK_PAGE_IDS: ${{ vars.RWP_FACEBOOK_PAGE_IDS }}
+          RWP_FACEBOOK_PAGE_TOKEN: ${{ secrets.RWP_FACEBOOK_PAGE_TOKEN }}
+          RWP_FACEBOOK_OCR_ENABLED: ${{ vars.RWP_FACEBOOK_OCR_ENABLED }}
+        run: |
+          args=(--day "$FIRST_DAY" --through "$LAST_DAY" --page-limit 8 --output birch-archive.json)
+          if [[ "$WITH_X" == "true" ]]; then args+=(--with-x); fi
+          python scripts/search_birch_social.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: birch-archive-${{ github.run_id }}-${{ github.run_attempt }}
+          path: birch-archive.json
+          if-no-files-found: error
+          retention-days: 90
