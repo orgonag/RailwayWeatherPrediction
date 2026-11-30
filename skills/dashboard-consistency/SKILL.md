@@ -16,3 +16,5 @@ description: Review RWP weather dashboards, labels, time controls and observatio
 - Tap a railway chain and check the named weather and water sources, their distances, original timestamps and the three 24-hour forecast windows. Test a missing gauge, an expired or cancelled official alert, a location outside the alert polygon and a stale warning feed. Birch pilot reports belong with their original source and the mapped gross basin. Open Sources & feed status on the phone.
 
 - On the Birch section page, test the upstream and crossing views, the minutes on either side of a known source publication, reshare counts, and the switch between replay and latest reports. The fixed archive must stay usable when optional social access is unavailable.
+
+- On the Armley page, select all four bridges on phone and desktop. Check the unresolved outlet and both Wednesday and Thursday presets. On May 3 the highway location should appear at 1:27 p.m. CST. Verify that its uncertainty can reach two drainage areas while the earlier municipal post stays local. The discharge chart must end at the selected time and display the water-level coverage supplied by the archive.
