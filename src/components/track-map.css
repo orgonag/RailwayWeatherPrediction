@@ -32,10 +32,16 @@
 .track-map-shell .rwp-feature-popup .leaflet-popup-content-wrapper {background:#fcfdf8;color:#1e3b34;border:1px solid #bacfc2;border-radius:10px;box-shadow:0 5px 24px #173c332e}
 .track-map-shell .rwp-feature-popup .leaflet-popup-tip {background:#fcfdf8}
 .track-map-shell .rwp-feature-popup .leaflet-popup-content {margin:14px 21px 13px 15px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.track-map-shell .rwp-popup-content {display:flex;flex-direction:column;gap:8px}
+.track-map-shell .rwp-popup-facts {overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.track-map-shell .rwp-popup-facts:focus-visible {outline:2px solid #a7631a;outline-offset:2px}
 .track-map-shell .rwp-feature-popup h3 {font:700 17px/1.22 'DM Sans',system-ui,sans-serif;color:#153d33;margin:4px 0 8px}
 .track-map-shell .rwp-feature-popup p {margin:3px 0;color:#334f45}
 .track-map-shell .rwp-feature-popup .rwp-popup-category {font-size:12px;font-weight:650;color:#537164}
-.track-map-shell .rwp-feature-popup button {min-height:36px;color:#fff;background:#1b584a;border:0;border-radius:6px;padding:6px 12px;margin:7px 0 0;font:650 14px/1.3 system-ui}
+.track-map-shell .rwp-feature-popup button {align-self:flex-start;flex:none;min-height:40px;color:#fff;background:#1b584a;border:0;border-radius:6px;padding:6px 12px;margin:0;font:650 14px/1.3 system-ui}
 .track-map-shell .rwp-feature-popup .leaflet-popup-close-button {width:29px;height:29px;font-size:21px;color:#35594e}
 .track-map-shell .rwp-popup-content:focus {outline:none}
 .track-map-shell .rwp-feature-popup button:focus-visible {outline:3px solid #a7631a;outline-offset:2px}
+@media(max-height:520px) {
+  .map-workspace-main:has(.rwp-feature-popup) :is(.map-weather-toolbar,.temperature-map-label,.weather-legend) {visibility:hidden;pointer-events:none}
+}

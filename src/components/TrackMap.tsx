@@ -31,6 +31,27 @@ function accessible(layer:L.Marker|L.Path,label:string,select:()=>void){
 interface ActivePopup {
   kind:MapFeature; id:string; position:L.LatLng; layer:L.Popup; facts:HTMLElement; last:string;
 }
+function fitFeaturePopup(popup:L.Popup,content:HTMLElement,m:L.Map) {
+  const size=m.getSize();
+  const top=size.x<=700 || window.innerHeight<=520 ? 12 : 70;
+  const bottom=18;
+  // Leaflet measures the wrapper separately from the content margins and pointer.
+  const available=size.y-top-bottom-54;
+  content.style.maxHeight=Math.max(44,Math.min(480,available))+'px';
+  popup.options.maxWidth=Math.max(120,Math.min(320,size.x-64));
+  popup.options.minWidth=Math.min(190,popup.options.maxWidth);
+  popup.options.autoPanPaddingTopLeft=L.point(12,top);
+  popup.options.autoPanPaddingBottomRight=L.point(12,bottom);
+}
+function updateFeaturePopup(active:ActivePopup) {
+  const focused=document.activeElement;
+  const restoreFocus=focused instanceof HTMLElement && active.layer.getElement()?.contains(focused);
+  const scroll=active.facts.scrollTop;
+  active.layer.update();
+  active.facts.tabIndex=active.facts.scrollHeight>active.facts.clientHeight?0:-1;
+  active.facts.scrollTop=scroll;
+  if(restoreFocus)focused.focus({preventScroll:true});
+}
 function writeFacts(node:HTMLElement,data:PopupFacts) {
   const category=document.createElement('p');category.className='rwp-popup-category';category.textContent=data.category;
   const title=document.createElement('h3');title.textContent=data.title;
@@ -98,6 +119,15 @@ export default function TrackMap(props:MapProps){
     groups.current={rail:L.layerGroup().addTo(m),labels:L.layerGroup().addTo(m),gauges:L.layerGroup().addTo(m),basins:L.layerGroup().addTo(m),snow:L.layerGroup().addTo(m),assets:L.layerGroup().addTo(m),regional:L.layerGroup().addTo(m),observations:L.layerGroup().addTo(m)};
     const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>m.invalidateSize({pan:false}));
     resize?.observe(container.current);
+    m.on('resize',()=>{
+      const active=activePopup.current;
+      if(!active || !m.hasLayer(active.layer))return;
+      const content=active.layer.getContent();
+      if(content instanceof HTMLElement){
+        fitFeaturePopup(active.layer,content,m);
+        updateFeaturePopup(active);
+      }
+    });
     return ()=>{resize?.disconnect();m.remove();map.current=null;groups.current=null;};
   },[]);
 
@@ -114,12 +144,15 @@ export default function TrackMap(props:MapProps){
       const content=document.createElement('section');
       content.className='rwp-popup-content';content.tabIndex=-1;
       content.setAttribute('role','region');content.setAttribute('aria-label','Map item information');
-      const body=document.createElement('div');writeFacts(body,facts);
+      const body=document.createElement('div');body.className='rwp-popup-facts';
+      body.setAttribute('role','group');body.setAttribute('aria-label','Map readings');
+      writeFacts(body,facts);
       const button=document.createElement('button');button.type='button';button.textContent='More details';
       content.append(body,button);
-      const popup=L.popup({className:'rwp-feature-popup',maxWidth:268,minWidth:190,maxHeight:Math.max(120,Math.min(240,m.getSize().y-95)),
-        autoPanPaddingTopLeft:L.point(12,52),autoPanPaddingBottomRight:L.point(12,15),closeButton:true})
-        .setLatLng(position).setContent(content).openOn(m);
+      const popup=L.popup({className:'rwp-feature-popup',closeButton:true});
+      fitFeaturePopup(popup,content,m);
+      popup.setLatLng(position).setContent(content).openOn(m);
+      body.tabIndex=body.scrollHeight>body.clientHeight?0:-1;
       activePopup.current={kind,id,position,layer:popup,facts:body,last:JSON.stringify(facts)};
       button.addEventListener('click',()=>{m.closePopup(popup);showDetails(position);});
       content.addEventListener('keydown',event=>{
@@ -145,7 +178,7 @@ export default function TrackMap(props:MapProps){
     const facts=featureFacts(active.kind,active.id,{lat:active.position.lat,lon:active.position.lng},props);
     if (!facts || props.selection){m.closePopup(active.layer);activePopup.current=null;return;}
     const key=JSON.stringify(facts);
-    if (key!==active.last){writeFacts(active.facts,facts);active.last=key;active.layer.update();}
+    if (key!==active.last){writeFacts(active.facts,facts);active.last=key;updateFeaturePopup(active);}
   });
 
   useEffect(()=>{
