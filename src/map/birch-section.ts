@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
-import { containsLocation, type Area } from './locations';
+import { containsLocation, reachesDrainageEdge } from './locations';
 
 export const SECTION_HASH = '#birch-section';
 export const SECTION_START = Date.parse('2026-04-21T00:00:00-06:00');
@@ -122,23 +122,6 @@ export function reviewedBy(reports: Reviewed[], from: number, asOf: number): Rev
 
 // A 1-arcsecond model cell at Birch is approximately 19 m wide and 31 m tall.
 const BIRCH_CELL_DIAGONAL_M = 37;
-
-function reachesDrainageEdge(area: Area, [lon, lat]: Position, radiusM: number): boolean {
-  const metresPerLat = 111_200;
-  const metresPerLon = metresPerLat * Math.cos(lat * Math.PI / 180);
-  const polygons = area.type === 'Polygon' ? [area.coordinates] : area.coordinates;
-  return polygons.some(rings => rings.some(ring => {
-    for (let i = 1; i < ring.length; i++) {
-      const [a, b] = [ring[i - 1], ring[i]];
-      const ax = (a[0] - lon) * metresPerLon, ay = (a[1] - lat) * metresPerLat;
-      const dx = (b[0] - a[0]) * metresPerLon, dy = (b[1] - a[1]) * metresPerLat;
-      const squaredLength = dx * dx + dy * dy;
-      const t = squaredLength ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / squaredLength)) : 0;
-      if (Math.hypot(ax + t * dx, ay + t * dy) <= radiusM) return true;
-    }
-    return false;
-  }));
-}
 
 export function routeToBirch(report: Reviewed, drainage: Drainage | null): Routing {
   if (report.scope === 'outside') return 'outside';

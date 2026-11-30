@@ -1,0 +1,252 @@
+[
+  {
+    "id": "wsa-apr28",
+    "title": "Provincial high-flow advisory",
+    "sourceLabel": "Saskatchewan Water Security Agency",
+    "sourceUrl": "https://wsask.ca/high-flow-advisory/",
+    "kind": "bulletin",
+    "scope": "regional",
+    "publishedAt": "2026-04-28T16:20:40Z",
+    "observedAt": null,
+    "summary": "WSA issued a high-flow advisory.",
+    "location": "Saskatchewan",
+    "revisions": [
+      {
+        "publishedAt": "2026-04-28T22:24:52Z",
+        "summary": "WSA included Tisdale and Melfort in an advisory for rapid snowmelt, higher flows and possible overland flooding."
+      }
+    ]
+  },
+  {
+    "id": "connaught-road-maps",
+    "title": "Three road closure maps",
+    "sourceLabel": "RM of Connaught · Facebook",
+    "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid03d2Vgj9KzgLeRyBfxyhcLNmGNx8Cn795D2GVPc8DeyzqN8rNFcTWtV76JTtUVEhAl&id=61570264048460",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-01T19:50:00Z",
+    "observedAt": null,
+    "summary": "The municipality published three maps of additional closures. The road labels are visible on the maps. Exact closed segments have yet to be located.",
+    "location": "Silverstream Road, Aylsham Grid and Leacross"
+  },
+  {
+    "id": "arborfield-rural-road-bridges",
+    "title": "Two municipal road bridges closed",
+    "sourceLabel": "RM of Arborfield · Facebook",
+    "sourceUrl": "https://www.facebook.com/RMArborfield456/posts/pfbid0mCAfFEBYY4QbhZZqLJehewwCkw8aR2D88SUmegGWvwaXnrht3tu31QSkaQ5MWUq8l",
+    "kind": "social",
+    "scope": "regional",
+    "publishedAt": "2026-05-02T03:08:00Z",
+    "observedAt": null,
+    "summary": "High water kept Warners Bridge (NW-21-48-12-W2) and Jordan River Bridge (NW-30-48-10-W2) closed. Other roads were overtopped and some hazards lacked signs.",
+    "location": "Warners Bridge and Jordan River Bridge, RM of Arborfield"
+  },
+  {
+    "id": "arborfield-town-emergency",
+    "title": "Town emergency declared",
+    "sourceLabel": "Town of Arborfield · Facebook",
+    "sourceUrl": "https://www.facebook.com/arborfieldsk.ca/posts/pfbid02qUcsf5Jf9MGmhRxABAyftFiUzxpfwmfgFazG7918vkZWFSiHcUq7iaFRuj4yJDXvl",
+    "kind": "social",
+    "scope": "regional",
+    "publishedAt": "2026-05-02T16:17:00Z",
+    "observedAt": null,
+    "summary": "The town declared an emergency because of possible flooding.",
+    "location": "Town of Arborfield"
+  },
+  {
+    "id": "arborfield-rural-emergency",
+    "title": "Rural municipality declares flooding emergency",
+    "sourceLabel": "RM of Arborfield · Facebook",
+    "sourceUrl": "https://www.facebook.com/RMArborfield456/posts/pfbid02MTaA69D7AegnQHDeZWsAkX6jEfijk9eS1R7BtJyofdXpnCgGvUFmGCN3DtanWbcWl",
+    "kind": "social",
+    "scope": "regional",
+    "publishedAt": "2026-05-03T01:03:00Z",
+    "observedAt": null,
+    "summary": "The rural municipality issued its own emergency declaration for flooding.",
+    "location": "RM of Arborfield"
+  },
+  {
+    "id": "arborfield-range-road",
+    "title": "Range Road 2122 closed",
+    "sourceLabel": "Town of Arborfield · Facebook",
+    "sourceUrl": "https://www.facebook.com/arborfieldsk.ca/posts/pfbid035QEA4ZvvboZrZTBSvdddHdaaSNqwDc5h8jxuqsekZiRdNt45xY8Qh4g4r3GfGyqpl",
+    "kind": "social",
+    "scope": "regional",
+    "publishedAt": "2026-05-03T02:29:00Z",
+    "observedAt": null,
+    "summary": "The town reported a closure just south of the parish. The post gave no cause.",
+    "location": "Road south of St. Lucy’s Parish, Arborfield"
+  },
+  {
+    "id": "connaught-hwy335",
+    "title": "Highway 335 washout west of Armley",
+    "sourceLabel": "RM of Connaught · Facebook",
+    "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid0UqnayG4gaJDRbYQKbny93D6FP1TX3vvAQFc5fofBYr7x8CxCJxJexi7xdZRzhFSdl&id=61570264048460",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-03T16:33:00Z",
+    "observedAt": null,
+    "summary": "The RM reported a highway washout and water crossing several roads. It gave no distance along Highway 335.",
+    "location": "Highway 335 west of Armley",
+    "eventId": "hwy335-washout"
+  },
+  {
+    "id": "hotline-hwy335",
+    "title": "Location reported for the Highway 335 closure",
+    "sourceLabel": "northeastNOW · CKOM citing Highway Hotline",
+    "sourceUrl": "https://northeastnow.com/2026/05/03/video-floodwaters-and-washouts-keep-many-saskatchewan-highways-closed/",
+    "kind": "news",
+    "scope": "local",
+    "publishedAt": "2026-05-03T19:27:00Z",
+    "observedAt": null,
+    "summary": "Coverage citing the Highway Hotline placed the closure about four kilometres west of the Highway 35 junction. This locates the road closure described earlier that morning.",
+    "location": "Highway 335, about 4 km west of Highway 35",
+    "eventId": "hwy335-washout",
+    "scene": {
+      "coordinates": [
+        -104.0863261,
+        53.103708
+      ],
+      "uncertaintyMetres": 1000,
+      "method": "Estimated by measuring 4 km west along Highway 335 from Highway 35. The 1 km radius is an analyst estimate for the rounded distance and unknown closure extent."
+    }
+  },
+  {
+    "id": "wsa-may4",
+    "title": "High-flow advisory names the Carrot River",
+    "sourceLabel": "Saskatchewan Water Security Agency",
+    "sourceUrl": "https://wsask.ca/high-flows-advisory-for-quill-lakes-carrot-river-and-parts-of-assiniboine-river-basin/",
+    "kind": "bulletin",
+    "scope": "regional",
+    "publishedAt": "2026-05-04T14:08:12Z",
+    "observedAt": null,
+    "summary": "WSA issued a high-flow advisory covering the Carrot River, Quill Lakes and parts of the Assiniboine basin.",
+    "location": "Carrot River basin",
+    "revisions": [
+      {
+        "publishedAt": "2026-05-05T01:29:13Z",
+        "summary": "WSA reported very high weekend flows in the Carrot headwaters and expected high flows to travel through the river systems for several days."
+      }
+    ]
+  },
+  {
+    "id": "connaught-evacuations",
+    "title": "Municipal evacuation notice",
+    "sourceLabel": "RM of Connaught · Facebook",
+    "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid0gGN6Sr3LzdVGdny6pP2cMxsxXH38JaYvjRkoQMmK4i3LkHWjnptbEuKzswMdvMiYl&id=61570264048460",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-04T19:52:00Z",
+    "observedAt": null,
+    "summary": "The RM published an order allowing case-by-case evacuations where flooding or loss of access put residents in immediate danger.",
+    "location": "RM of Connaught"
+  },
+  {
+    "id": "may4-press-briefing",
+    "title": "WSA briefing describes exceptional Armley inflows",
+    "sourceLabel": "SaskToday via 620 CKRM",
+    "sourceUrl": "https://www.620ckrm.com/2026/05/04/flooding-triggers-15-emergencies-as-record-flows-hit-northern-sask/",
+    "kind": "news",
+    "scope": "regional",
+    "publishedAt": "2026-05-04T20:10:00Z",
+    "observedAt": null,
+    "summary": "WSA estimated inflows near Armley at a one-in-200-year event and expected further rises on the river. This was a preliminary assessment of river conditions.",
+    "location": "Carrot River near Armley"
+  },
+  {
+    "id": "connaught-closure-map",
+    "title": "Updated municipal road closure map",
+    "sourceLabel": "RM of Connaught · Facebook",
+    "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid021BveCRVFGb5bak3GocXr5XctsKqTDA1LtdDu9E2uxVyLQQ6PLGdNEvRa9wSShWAgl&id=61570264048460",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-04T21:04:00Z",
+    "observedAt": null,
+    "summary": "The RM posted a new map of closed roads. This entry uses the initial map caption.",
+    "location": "RM of Connaught"
+  },
+  {
+    "id": "connaught-north-of-335",
+    "title": "Worst flooding north of Highway 335",
+    "sourceLabel": "RM of Connaught · Facebook",
+    "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid029o1u3rGPkqB2cUd3CSVSzbdc8w2EeFGrAX4GxsxRQQY4EFYEs6MELhkWcnQMcUapl&id=61570264048460",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-05T16:23:00Z",
+    "observedAt": null,
+    "summary": "The RM identified the area north of the highway as hardest hit. Southern roads were slowly recovering. High Carrot River flows were expected to persist for four to six days.",
+    "location": "RM of Connaught, north of Highway 335"
+  },
+  {
+    "id": "traveller-hwy35",
+    "title": "Traveller reports one clear lane at Highway 35 approach",
+    "sourceLabel": "Public highway group · Facebook",
+    "sourceUrl": "https://www.facebook.com/groups/1544607062462500/posts/4492734837649693/",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-05T18:22:00Z",
+    "observedAt": "2026-05-05T12:09:00Z",
+    "summary": "The traveller saw receding water, one clear lane and flaggers during the morning. The post identifies the approach road but gives no exact point.",
+    "location": "Highway 35 approaching the Carrot River bridge near Armley Corner"
+  },
+  {
+    "id": "may6-wsa-news",
+    "title": "Earlier WSA forecast reaches local news",
+    "sourceLabel": "paNOW reporting a WSA update",
+    "sourceUrl": "https://panow.com/2026/05/06/some-streams-have-peaked-sturgeon-garden-torch-rivers-still-climbing-wsa-update/",
+    "kind": "news",
+    "scope": "regional",
+    "publishedAt": "2026-05-06T16:34:00Z",
+    "observedAt": null,
+    "summary": "Reporting on WSA’s May 5 assessment, paNOW said the Carrot main stem near Armley and Smoky Burn was expected to peak soon. This records the published forecast.",
+    "location": "Carrot River near Armley and Smoky Burn"
+  },
+  {
+    "id": "connaught-another-wave",
+    "title": "RM warns of another wave within four days",
+    "sourceLabel": "RM of Connaught · Facebook",
+    "sourceUrl": "https://www.facebook.com/permalink.php?story_fbid=pfbid02itpZNYkZZnC4pQCfqDARXakJjEoM9qx52GXkPkEmqnTLajLSV3eynjdApPCH5csXl&id=61570264048460",
+    "kind": "social",
+    "scope": "local",
+    "publishedAt": "2026-05-06T17:32:00Z",
+    "observedAt": null,
+    "summary": "The municipality warned that another wave of water was expected within four days, citing the updated WSA advisory. The post described a forecast.",
+    "location": "RM of Connaught"
+  },
+  {
+    "id": "wsa-may7",
+    "title": "WSA expects high flows to continue",
+    "sourceLabel": "Saskatchewan Water Security Agency",
+    "sourceUrl": "https://wsask.ca/high-flows-to-continue-with-warmer-temperatures-forecasted/",
+    "kind": "bulletin",
+    "scope": "regional",
+    "publishedAt": "2026-05-07T14:11:38Z",
+    "observedAt": null,
+    "summary": "WSA issued a high-flow update as warmer temperatures were forecast.",
+    "location": "Saskatchewan"
+  },
+  {
+    "id": "may7-morning-conditions",
+    "title": "Relief on parts of the Carrot River",
+    "sourceLabel": "saskNOW reporting a WSA update",
+    "sourceUrl": "https://sasknow.com/2026/05/07/sturgeon-spruce-and-garden-rivers-record-historically-high-flows/",
+    "kind": "news",
+    "scope": "regional",
+    "publishedAt": "2026-05-07T16:31:00Z",
+    "observedAt": null,
+    "summary": "The report described the flooded system easing in places and exceptionally high flows observed near Armley and Smoky Burn.",
+    "location": "Carrot River basin"
+  },
+  {
+    "id": "may7-press-briefing",
+    "title": "WSA reports the upper Carrot basin has peaked",
+    "sourceLabel": "SaskToday via 620 CKRM",
+    "sourceUrl": "https://www.620ckrm.com/2026/05/07/flooding-forces-35-saskatchewan-communities-to-declare-emergencies/",
+    "kind": "news",
+    "scope": "regional",
+    "publishedAt": "2026-05-07T21:37:00Z",
+    "observedAt": null,
+    "summary": "WSA said the upper Carrot had peaked and parts of the basin remained high. Armley’s measurement was near 400 m³/s compared with roughly 70 m³/s usual for the season.",
+    "location": "Upper Carrot River basin and Armley gauge"
+  }
+]

@@ -2,6 +2,8 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import App from '../src/App';
+import {ARMLEY_HASH, armleyRoute, armleyAssetLink} from '../src/map/armley-route';
+import armleyInventory from '../research/tisdale/candidate-bridges.geojson?raw';
 vi.mock('../src/components/TrackMap',()=>({default:()=>null}));
 
 const pilot='#birch-reports';
@@ -16,6 +18,29 @@ function openApp(hash=''){
   return render(<App/>);
 }
 afterEach(()=>{cleanup();vi.unstubAllGlobals();history.replaceState(null,'','/');});
+
+it('opens the Armley replay from corridor search and exposes a copyable menu link',async()=>{
+  openApp();
+  fireEvent.click(screen.getByRole('button',{name:'More tools'}));
+  expect(screen.getByRole('link',{name:'Armley bridges & May replay'}).getAttribute('href')).toBe(ARMLEY_HASH);
+  const field=screen.getByLabelText('Find a location');
+  fireEvent.change(field,{target:{value:'Armley bridge'}});
+  fireEvent.click(screen.getByRole('button',{name:/Armley bridge replay/i}));
+  expect(await screen.findByRole('heading',{name:'Armley bridge replay'})).toBeTruthy();
+  expect(location.hash).toBe(ARMLEY_HASH);
+});
+
+it('opens the selected public bridge and rejects unrelated assets and unknown routes',()=>{
+  const inventory=JSON.parse(armleyInventory);
+  for(const {properties:{source_id,research_id}} of inventory.features){
+    const link=armleyAssetLink(source_id);
+    expect(link).toBe(ARMLEY_HASH+'/'+research_id);
+    expect(armleyRoute(link!)).toEqual({initialBridgeId:research_id});
+  }
+  expect(armleyAssetLink('unrelated')).toBeUndefined();
+  expect(armleyRoute(ARMLEY_HASH+'/unknown')).toBeNull();
+  expect(armleyRoute('#birch-week')).toBeNull();
+});
 
 it('opens the Birch pilot first in an expanded selection from its share URL',async()=>{
   openApp(pilot);

@@ -31,6 +31,10 @@ Official April 17/18 warnings provide regional context but do not substitute for
 
 ## Tisdale / Armley
 
+The interactive study covers April 28 through May 7, 2026. All four bridge candidates appear in the map. The terrain boundaries use HydroSHEDS v2, released for the Americas in July 2026 after the flood. The two unnamed channels at calculated miles 114.77 and 115.73 drain about 164 and 5 km² respectively. The Carrot River crossing at mile 116.57 drains about 4,272 km². The available hydrography leaves the outlet at mile 116.88 unresolved. [Open the bridge replay](https://orgonag.github.io/RailwayWeatherPrediction/#armley-section) · [Drainage method, checks and outlet map data](../research/tisdale/armley-drainage-method.md)
+
+The approximate Highway 335 closure location first became public at 1:27 p.m. on May 3. Its centre falls in the southernmost catchment, but the estimated 1 km location uncertainty also reaches the Carrot River crossing's catchment. Both appear for review. The original 10:33 a.m. municipal post supplies local context through the intervening hours. The hourly archive records 289.5 m³/s at 10 p.m. Wednesday and 264.5 m³/s at noon Thursday. The presets are comparison times. Stage, the historical feed delay, the exact railway alert time and the identities of the three affected structures remain unknown. [Dated source ledger](../research/tisdale/replay-reports.json) · [Hourly readings](../research/tisdale/armley-hourly-flow.csv)
+
 - The April–May 2026 case examines the Tisdale Subdivision north of Tisdale. The public sources reviewed establish road impacts. The railway impact time and affected structures remain unverified.
 - Four public bridge geometries were screened near Armley at estimated MPs **114.77, 115.73, 116.57 and 116.88**. Each structure remains a candidate.
 - **Correction preserved:** an earlier claim of exact bridge MPs **116.7, 118.0 and 119.1**, attributed to bulletin page 34, was false and retracted. That page did not support those bridge mileages. Do not reinstate those values as verified locations.

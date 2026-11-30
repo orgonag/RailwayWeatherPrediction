@@ -1,0 +1,24 @@
+.armley-page .birch-title p:last-child{max-width:65ch;margin:8px 0 0;color:#455f55;font-size:.95rem;line-height:1.45}
+.armley-clock{margin-bottom:18px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px 18px}
+.armley-clock>input,.armley-clock>.birch-time-ends,.armley-clock>.birch-jumps,.armley-clock>small{grid-column:1/-1}
+.armley-clock h2{margin:4px 0;font-variant-numeric:tabular-nums;font-weight:580;font-size:clamp(1.4rem,3vw,2.2rem)}
+.armley-clock-fields{display:flex;gap:8px}
+.armley-clock .armley-clock-fields input{width:auto;border:1px solid #afc1b4;background:#fcfdf9;color:#26473d;font:inherit;padding:6px 8px;border-radius:5px;margin:2px 0}
+.armley-clock-fields label{display:flex;flex-direction:column}
+.armley-clock>small,.armley-muted{color:#52675a}
+.armley-clock>small{font-size:.78rem;margin:4px 0}
+.armley-bridge-select{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.armley-bridge-select button{display:flex;flex-direction:column;align-items:center;gap:2px}
+.armley-bridge-select button span{font-size:.72rem;font-variant-numeric:tabular-nums}
+.armley-bridge-title{margin:12px 0 4px;font-size:1.1rem}
+.armley-bridge-note{font-size:.87rem;line-height:1.45;color:#455f55;margin:4px 0}
+.armley-page .armley-flow>h3{margin:2px 0 8px}
+.armley-readout{font-size:.9rem}
+.armley-flow p,.armley-clock-fields input{font-variant-numeric:tabular-nums}
+.armley-chart{display:block;width:100%;height:auto;max-height:140px;margin:5px 0 9px}
+.armley-chart text{font:9px system-ui,sans-serif;fill:#466055}
+.armley-count{font-size:.85rem;font-weight:550;color:#586d61}
+.armley-key-bridge{height:8px;max-width:8px;background:#ab4b27;border-radius:50%}
+.armley-key-scene{height:9px;max-width:9px;background:#edd7ae;border:1px dashed #934b11;border-radius:50%}
+.armley-page .birch-map-picker button:disabled{opacity:.6;cursor:default;background:#eef1eb}
+@media(max-width:760px){.armley-clock{display:flex;flex-direction:column;align-items:stretch;gap:3px}.armley-clock-fields input{min-height:32px}.armley-grid{gap:20px}.armley-clock .birch-jumps button,.armley-bridge-select button{min-height:36px}}

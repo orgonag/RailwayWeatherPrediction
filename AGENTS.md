@@ -45,3 +45,8 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 - The Birch section route is `#birch-section`. Review its [crossing geometry and rebuild procedure](research/birch/drainage-method.md) and [source intake rules](docs/BIRCH-SOCIAL-SEARCH.md) when changing routing or discovery. Preserve the original gauge basin used for SWE. The section footprint is a retrospective terrain model.
 - Filter replay observations, publications and shares at the selected Saskatchewan minute. Preserve a relay’s own publication time and canonical original, regional and municipal scope, missing receipt times, and unreviewed results. Live lookups use a separate rolling window.
 - The April 15–21 week view uses `#birch-week`. Archive boundaries are inclusive Saskatchewan dates. Publisher-cited X/Facebook links and the town homepage’s undated Facebook cards stay in the review queue with their own discovery times. The independent [Armley case](research/tisdale/armley-flood-study.md) uses public records and provisional gauge values.
+
+## Armley bridge replay
+
+- Preserve all four candidates at `#armley-section` and their individual B1–B4 links. Use the [drainage rebuild procedure](research/tisdale/armley-drainage-method.md) when updating the crossing outlines. A drainage outline requires an identified outlet. Keep the river gauge downstream, and distinguish a possible upstream road report from a confirmed rail impact. The [research notes](docs/RESEARCH.md#tisdale--armley) describe the Highway 335 location uncertainty.
+- Use publication time for posts and revisions and measurement time for hourly discharge. Verify the replay before and after a source appears, and keep unknown stage, historical posting delay and alert time explicit.

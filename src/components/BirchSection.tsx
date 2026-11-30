@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Route } from 'lucide-react';
 import type { Feature } from 'geojson';
 import { timeLabel } from '../lib/presentation';
+import { useDataFile } from '../lib/useDataFile';
+import { ARMLEY_HASH } from '../map/armley-route';
 import {
   ELFROS_AREA, SECTION_DAY, SECTION_HASH, SECTION_START, isAreaFeature, readAmplification, readDiscovery, reviewedBy, routeToBirch,
   routingLabels, readingsBy, safePublicUrl, sectionClock, validDrainage,
@@ -11,33 +13,9 @@ import BirchDrainageMap from './BirchDrainageMap';
 import SearchCoverage from './BirchSearchCoverage';
 import './birch-section.css';
 
-const base = import.meta.env.BASE_URL + 'data/';
 const weekStart = SECTION_START - 6*SECTION_DAY;
 const weekDates = Array.from({length:7}, (_,i)=>new Date(weekStart+i*SECTION_DAY).toLocaleDateString('en-CA',
   {timeZone:'America/Regina', month:'long',day:'numeric'}));
-function useFile<T>(name: string, parse: (raw: unknown) => T | null, refresh = false) {
-  const [result, setResult] = useState<{file: string; value: T | null; failed: boolean} | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(base + name, {signal:controller.signal, ...(refresh ? {cache:'no-cache' as const} : {})});
-        if (!response.ok) throw Error('Unavailable');
-        const value = parse(await response.json());
-        if (!value) throw Error('Invalid data');
-        if (!controller.signal.aborted) setResult({file:name, value, failed:false});
-      } catch {
-        if (!controller.signal.aborted) setResult(previous => ({file:name, value:previous?.file===name ? previous.value : null, failed:true}));
-      }
-    }
-    void load();
-    const timer = refresh ? window.setInterval(() => setAttempt(n => n+1), 900_000) : undefined;
-    return () => { controller.abort(); window.clearInterval(timer); };
-  }, [name, parse, refresh, attempt]);
-  return {data:result?.file === name ? result.value : null, failed:result?.file === name && result.failed,
-    retry:() => setAttempt(n => n+1)};
-}
 const parseDrainage = (v: unknown) => validDrainage(v) ? v : null;
 const parseArea = (v: unknown) => isAreaFeature(v) ? v as Feature : null;
 const parseArchive = (v: unknown) => {
@@ -84,12 +62,12 @@ export default function BirchSection({mode}: {mode:keyof typeof searchFiles}) {
   const isReplay = mode === 'replay';
   const isWeek = mode === 'week';
   const isLive = mode === 'latest';
-  const geometry = useFile('birch-section-drainage.geojson', parseDrainage);
-  const municipality = useFile('birch-report-area.geojson', parseArea);
-  const gauge = useFile('birch-april21-gauge.json', parseArchive);
-  const amplification = useFile('birch-april21-amplification.json', readAmplification);
+  const geometry = useDataFile('birch-section-drainage.geojson', parseDrainage);
+  const municipality = useDataFile('birch-report-area.geojson', parseArea);
+  const gauge = useDataFile('birch-april21-gauge.json', parseArchive);
+  const amplification = useDataFile('birch-april21-amplification.json', readAmplification);
   const [searchFile,parseSearch] = searchFiles[mode];
-  const search = useFile(searchFile, parseSearch, isLive);
+  const search = useDataFile(searchFile, parseSearch, isLive);
   const cutoff = isReplay ? SECTION_START + minute*60_000 : isWeek ? weekStart+(weekDay+1)*SECTION_DAY-1 : Date.now();
   const start = isReplay ? SECTION_START : isWeek ? weekStart : cutoff-7*SECTION_DAY;
   const reports = useMemo(() => reviewedBy(search.data?.reviewed ?? [], start,cutoff), [search.data,start,cutoff]);
@@ -208,7 +186,7 @@ export default function BirchSection({mode}: {mode:keyof typeof searchFiles}) {
           </article>;})}
           {isReplay && <p className="birch-note">Counts cover the public posts we could verify. Replay uses publication and measurement times. Historical app receipt times are unknown. Drainage uses mapping available today.</p>}
           {isWeek && <p className="birch-note">The week uses each post’s publication time. Historical app receipt is unknown. <a href={SECTION_HASH}>View April 21 gauge readings and public reshares ↗</a></p>}
-          {isWeek && <p><a href="https://github.com/orgonag/RailwayWeatherPrediction/blob/main/research/tisdale/armley-flood-study.md" target="_blank" rel="noreferrer">Armley flood study · April 29–May 5 ↗</a></p>}
+          {isWeek && <p><a href={ARMLEY_HASH}>Armley bridge map and flood replay ↗</a></p>}
           <p><a href="#field-report">Save a public link for review on this device ↗</a></p>
           {search.data && <SearchCoverage data={search.data} asOf={cutoff}/>}
           {!isLive && <details className="birch-coverage"><summary>Highway 16 photo and search limits</summary>

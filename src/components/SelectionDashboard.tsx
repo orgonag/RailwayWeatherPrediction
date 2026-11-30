@@ -1,4 +1,5 @@
 import {SECTION_HASH, sectionAsset} from '../map/birch-section';
+import {ARMLEY_HASH, armleyAssetLink} from '../map/armley-route';
 import { useEffect, useState } from 'react';
 import type { FeatureCollection } from 'geojson';
 import type { Gauge, Network, Sample, TemperatureObservation, WeatherSnapshot } from '../types';
@@ -193,6 +194,9 @@ export default function SelectionDashboard(props:Props){
   const birch=props.pilotBasins?.features.find(f=>f.properties?.StationNum==='05MA011')?.geometry;
   const inPilot=((selection.kind==='basin'||selection.kind==='gauge')&&selection.id==='05MA011')
     || !!(location&&birch&&(birch.type==='Polygon'||birch.type==='MultiPolygon')&&containsLocation(birch,location));
+  const armleyContext = ((selection.kind === 'basin' || selection.kind === 'gauge') && selection.id === '05KB003')
+    || (selection.kind === 'place' && selection.subdivision === 'Tisdale');
+  const armleyLink = armleyContext ? ARMLEY_HASH : selection.kind === 'asset' ? armleyAssetLink(selection.id) : undefined;
   const title=selection.kind==='place'?selection.subdivision:asset?(asset.properties.name??asset.properties.kind):observation?observation.name:regional?String(regional.properties?.name):sample?sample.subdivision:gauge?.name??String(basin?.properties?.NameNom??snow?.name??selection.id);
   return <div className={`selection-content${expanded?' is-expanded':''}`}>
     <div className="selection-mobile-handle" aria-hidden="true"/>
@@ -205,6 +209,7 @@ export default function SelectionDashboard(props:Props){
       {inPilot&&props.reportsFirst&&<LocalReports/>}
       {(inPilot || asset?.properties.id===sectionAsset || (selection.kind==='place' && selection.id==='ch_635fd1d3aa8f0e77')) &&
         <p className="selection-context"><a href={SECTION_HASH}>Birch Creek section · drainage map and April 21 replay</a></p>}
+      {armleyLink && <p className="selection-context"><a href={armleyLink}>Armley bridges · drainage map and May flood replay</a></p>}
       {location&&<OfficialWarnings snapshot={props.warnings} failed={props.warningFailed} location={location} now={props.now}/>}
       {selection.kind==='basin'&&gaugeAtBasin&&<p className='selection-context'>Alerts apply at the named gauge.</p>}
       {selection.kind==='place'?null:selection.kind==='track'?(sample?<TrackDetails sample={sample} props={props}/>:<p className="selection-empty">Weather sample unavailable.</p>):selection.kind==='gauge'?<GaugeDetails station={selection.id} props={props}/>:selection.kind==='asset'?<AssetDetails id={selection.id} props={props}/>:selection.kind==='observation'?<ObservationDetails id={selection.id} props={props}/>:<BasinDetails station={selection.id} props={props}/>}
