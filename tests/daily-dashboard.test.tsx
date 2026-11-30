@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach, expect, it, vi} from 'vitest';
-import {cleanup, render, screen, within} from '@testing-library/react';
+import {cleanup, render, screen, waitFor, within} from '@testing-library/react';
 import DailyDashboard from '../src/components/DailyDashboard';
 import {corridorBounds} from '../src/map/warnings';
 import {HOUR, hourDate} from '../src/map/weather';
@@ -57,6 +57,10 @@ it('shows a newly fetched forecast and alert status as soon as they arrive',asyn
   const dated=await screen.findByText(/Dated Environment Canada forecast/);
   expect(dated.closest('details')?.open).toBe(false);
   expect(screen.getByText(/Latest alert status unconfirmed/)).toBeTruthy();
+  await waitFor(()=>{
+    expect(resolveForecast).toBeTypeOf('function');
+    expect(resolveWarnings).toBeTypeOf('function');
+  });
   const series=Array(25).fill(2);
   resolveForecast(Response.json({hourly:{time:Array.from({length:25},(_,i)=>at(i)),
     rain:series,showers:series,snowfall:series,temperature_2m:series,precipitation:series,snow_depth:series,wind_speed_10m:series,wind_gusts_10m:series}}));
