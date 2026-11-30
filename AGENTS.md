@@ -13,7 +13,7 @@ Read README.md, docs/METHODS.md and docs/DATA-SOURCES.md before changing numeric
 
 ## Daily dashboard and washout studies
 
-- The bare URL, `#dashboard` and `#map` open the railway-centred map. Show the selected rail subdivision, real stations, gauges, official forecast locations and warning geography. A tap opens a readable popup. More details opens the full panel. Keep the two workspaces directly accessible on phones.
+- The bare URL, `#dashboard` and `#map` open the full Saskatchewan overview on every visit. A saved subdivision can personalize the weather summary. A named map link or an explicit operator selection focuses the map. Group station, gauge and forecast locations at small scales. Keep weather overlays and playback controls behind Map layers until requested. More tools contains the weather summary and washout studies. The mapped rail and warning feed cover the monitored corridor.
 - `#daily-summary` is the optional compact weather and water view. The compact location index comes from the same network build as the map. Preserve source timestamps, stale labels, and the distinction between measured temperatures and forecasts.
 - `#washout-studies` owns the historical cases and AI social-warning illustration. Archive evidence stays fixed at the chosen post and case. Preserve the existing study, bridge and local-feed links. Exercise the daily map without loading a case archive or invoking AI.
 

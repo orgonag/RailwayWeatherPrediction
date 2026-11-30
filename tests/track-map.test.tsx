@@ -81,15 +81,14 @@ it('can zoom after replacing or removing weather without detached grid event han
   expect(screen.getByRole('region',{name:'Interactive railway track and forecast map'})).toBeTruthy();
 });
 
-it('fits all independent chains when returning to an empty subdivision filter',()=>{
+it('fits the named subdivision and returns to the entire province with an empty filter',()=>{
   const all:Network={...network,tracks:{type:'FeatureCollection',features:[...network.tracks.features,
     {type:'Feature',properties:{id:'far',subdivision:'Hardisty',color:'#155e63',role:'core'},geometry:{type:'LineString',coordinates:[[-113,54],[-112.8,54.1]]}},
   ]}};
   const {rerender}=render(<TrackMap {...props} network={all}/>);
   expect(map.getBounds().contains([54,-113])).toBe(false);
   rerender(<TrackMap {...props} network={all} subdivision="" fitRequest={1}/>);
-  expect(map.getBounds().contains([54,-113])).toBe(true);
-  expect(map.getBounds().contains([51,-104])).toBe(true);
+  expect(map.getBounds().contains([[49,-110],[60,-101.36]])).toBe(true);
 });
 
 it('never renders generated forecast dots, even for a selected sample or at close zoom',()=>{
@@ -222,22 +221,50 @@ it('loads published elevation only when enabled and requests stream arrows only 
  expect(()=>act(()=>{map.setZoom(10,{animate:false});})).not.toThrow();
 });
 
-it('opens a phone near an actual rail point, preserves manual panning and still fits the entire network on request',()=>{
-  vi.spyOn(HTMLElement.prototype,'clientWidth','get').mockReturnValue(375);
-  const longRail:Network={...network,tracks:{type:'FeatureCollection',features:[{
-    type:'Feature',properties:{id:'one',subdivision:'Wynyard',color:'#155e63',role:'core'},
-    geometry:{type:'LineString',coordinates:[[-104,51],[-101,52]]},
-  }]}};
-  const {rerender}=render(<TrackMap {...props} network={longRail} focusRailOnPhone selection={null}/>);
-  expect(map.getZoom()).toBe(9);
-  expect(map.getCenter().distanceTo([51,-104])).toBeLessThan(1);
+it.each([375,1100])('frames all Saskatchewan on a %ipx screen and preserves a manual view across updates',width=>{
+  vi.spyOn(HTMLElement.prototype,'clientWidth','get').mockReturnValue(width);
+  const overview={...props,subdivision:'',selection:null};
+  const {rerender}=render(<TrackMap {...overview}/>);
+  const extent=L.latLngBounds([49,-110],[60,-101.36]);
+  expect(map.getBounds().contains(extent)).toBe(true);
+  const outline=document.querySelector('.rwp-province-boundary');
+  expect(outline?.getAttribute('fill')).toBe('none');
+  expect(outline?.classList.contains('leaflet-interactive')).toBe(false);
   act(()=>{map.setView([51.38,-103.75],10,{animate:false});});
-  rerender(<TrackMap {...props} network={longRail} focusRailOnPhone selection={null} showSnowpack/>);
+  expect(document.querySelector('.rwp-province-boundary')).toBeNull();
+  rerender(<TrackMap {...overview} network={{...network}} showSnowpack/>);
   expect(map.getZoom()).toBe(10);
   expect(map.getCenter().distanceTo([51.38,-103.75])).toBeLessThan(1);
-  rerender(<TrackMap {...props} network={longRail} focusRailOnPhone selection={null} subdivision="" fitRequest={1}/>);
-  expect(map.getBounds().contains([51,-104])).toBe(true);
-  expect(map.getBounds().contains([52,-101])).toBe(true);
+  rerender(<TrackMap {...overview} fitRequest={1}/>);
+  expect(map.getBounds().contains(extent)).toBe(true);
+  expect(document.querySelector('.rwp-province-boundary')).not.toBeNull();
+});
+
+it('groups only enabled reporting sources and drills down to the individual station, gauge and forecast',()=>{
+  const observed={id:'station',name:'Example upland',lat:51,lon:-104,temperatureC:1,observedAt:null,source:'example',sourceUrl:'https://example.org/',quality:'observed',provider:'example'};
+  const gauge={station:'gauge',name:'Example stream',lat:51,lon:-104.01,time:null,levelM:null,dischargeM3s:null,previousTime:null,previousLevelM:null,sourceUrl:'https://example.org/'};
+  const forecast={id:'town',name:'Example town',lat:51,lon:-104.03,issuedAt:props.now.toISOString(),sourceUrl:'https://weather.gc.ca/en/location/example',periods:[{name:'Today',summary:'Clear'}]};
+  const overview={...props,subdivision:'',selection:null,onOverviewChange:vi.fn(),showObservations:true,observations:[observed],showGauges:true,gauges:[gauge],officialWeather:{now:props.now,forecasts:[forecast]}};
+  const {rerender}=render(<TrackMap {...overview}/>);
+  expect(screen.getByRole('button',{name:/Zoom to 3 weather and water sources/}).textContent).toBe('3');
+  expect(document.querySelector('.rwp-temperature-marker,.rwp-gauge-marker,.rwp-community-forecast-marker')).toBeNull();
+  rerender(<TrackMap {...overview} showGauges={false}/>);
+  expect(screen.getByRole('button',{name:/Zoom to 2 weather and water sources/}).textContent).toBe('2');
+  rerender(<TrackMap {...overview}/>);
+  fireEvent.keyDown(screen.getByRole('button',{name:/Zoom to 3/}),{key:' '});
+  expect(document.querySelector('.rwp-report-group')).toBeNull();
+  expect(document.querySelectorAll('.rwp-temperature-marker,.rwp-gauge-marker,.rwp-community-forecast-marker')).toHaveLength(3);
+  expect(overview.onOverviewChange).toHaveBeenLastCalledWith(false);
+});
+
+it('zooms to a searched point from the province and keeps rail details at their actual tap position',()=>{
+  const {rerender}=render(<TrackMap {...props} subdivision="" selection={null}/>);
+  rerender(<TrackMap {...props} selection={{kind:'track',id:'s1'}}/>);
+  expect(map.getZoom()).toBeGreaterThanOrEqual(10);
+  expect(map.getCenter().distanceTo([51,-104])).toBeLessThan(1);
+  rerender(<TrackMap {...props} subdivision="" selection={null} fitRequest={1}/>);
+  rerender(<TrackMap {...props} selection={{kind:'place',id:'two',lat:51.27,lon:-103.73,subdivision:'Wynyard'}}/>);
+  expect(map.getCenter().distanceTo([51.27,-103.73])).toBeLessThan(1);
 });
 
 it('keeps the open thermometer popup on its station when the displayed forecast hour changes',()=>{

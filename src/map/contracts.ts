@@ -32,7 +32,7 @@ export interface MapProps {
   metric:'temperature'|'rain'|'wind';offset:number;now:Date;
   basins:FeatureCollection|null;showBasins:boolean;showAssets:boolean;showTerrain?:boolean;showFlow?:boolean;
   onSelect:(sample:Sample)=>void;onSubdivision:(name:string)=>void;fitRequest:number;
-  focusRailOnPhone?:boolean;focusLinkedSelection?:boolean;selection?:Selection;gauges?:Gauge[];showGauges?:boolean;
+  onOverviewChange?:(grouped:boolean)=>void;focusLinkedSelection?:boolean;selection?:Selection;gauges?:Gauge[];showGauges?:boolean;
   snowpack?:BasinSnowSnapshot|null;showSnowpack?:boolean;
   weatherLayer?:WeatherLayerProduct|null;layerTime?:string|null;weatherOpacity?:number;
   assetVisibility?:LayerVisibility;majorBasins?:FeatureCollection|null;showMajorBasins?:boolean;

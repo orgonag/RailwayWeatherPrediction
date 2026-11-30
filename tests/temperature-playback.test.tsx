@@ -16,9 +16,11 @@ it('keeps observations separate and holds forecast temperatures at the visible i
  vi.stubGlobal('fetch',async(url:string)=>{const path=String(url);if(path.endsWith('network.json'))return Response.json(network);if(path.endsWith('temperature-observations.json'))return Response.json({stations:[station]});if(path.endsWith('temperature-forecast.json'))return Response.json({stations:{station:forecast},fetchedAt:now});if(path.endsWith('map-layers.json'))return Response.json({products:{precipitationType:product},fetchedAt:now});if(path.endsWith('.geojson'))return Response.json({type:'FeatureCollection',features:[]});if(path.endsWith('weather.json'))return Response.json({points:{},fetchedAt:now});return Response.json({gauges:[],basins:[]});});
  window.history.replaceState(null,'','#map');
  render(<App/>);await screen.findByText('-4');
+ fireEvent.click(screen.getByRole('button',{name:'More tools'}));
  fireEvent.click(screen.getByRole('button',{name:'Outlook'}));await screen.findByLabelText('Forecast temperature at selected time');
  expect(screen.getByLabelText('Observed temperature').textContent).toContain('-4');
  fireEvent.change(screen.getByLabelText('Forecast hour offset'),{target:{value:168}});expect(screen.getByTestId('marker').textContent).toBe('168');
+ fireEvent.click(screen.getByRole('button',{name:'Map layers'}));
  fireEvent.change(screen.getByLabelText('Weather layer'),{target:{value:'precipitation'}});
  expect((screen.getByLabelText('Forecast hour offset') as HTMLInputElement).value).toBe('72');
  fireEvent.change(screen.getByLabelText('Forecast hour offset'),{target:{value:0}});

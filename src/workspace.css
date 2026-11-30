@@ -18,34 +18,65 @@
   .workspace-bar nav a {flex:1; min-height:45px; padding:0 3px; font-size:.88rem}
 }
 
-.more-section-title {display:block; margin:6px 6px 0; padding:10px 6px 3px; border-top:1px solid #dce3df; font-size:12px; font-weight:650; color:#566c61}
+/* The operator map has a single toolbar. The summary and case studies retain their workspace navigation. */
 .workspace-map-shell {display:flex; flex-direction:column; scrollbar-gutter:auto; overflow:hidden}
 .workspace-map-shell > .rwp-app {height:auto; flex:1; min-height:0}
-.workspace-map-shell .workspace-header {flex:none; position:relative; z-index:1000}
-.workspace-map-shell .workspace-bar {max-width:none; min-height:52px; padding:0 22px}
-.map-topbar {min-height:56px; height:56px}
 .map-sr-only {position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
-.map-topbar .map-summary-link {gap:6px; font-size:13px; font-weight:650; color:#215c4f; letter-spacing:0; min-height:40px}
-.workspace-map-shell .rwp-app>footer.observation-footer.map-key {min-height:42px; height:auto; display:flex; justify-content:center; align-items:center; flex-direction:row; gap:8px 20px; flex-wrap:wrap; padding:6px 14px}
-.rwp-app .map-key>span {display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#29483e}
+.rwp-app .operator-bar {height:66px; min-height:66px; gap:18px; padding:0 22px; box-shadow:none}
+.operator-brand {display:inline-flex; align-items:center; gap:9px; color:#174a41; font-weight:750; font-size:18px; letter-spacing:-.04em; text-decoration:none; white-space:nowrap; line-height:1}
+.operator-alert-dot {width:8px; height:8px; border-radius:50%; background:#a95710}
+.operator-brand span {width:32px; height:32px; display:grid; place-items:center; border-radius:8px; background:#174c42; color:white}
+.operator-bar .subdivision-select {border:1px solid #cfdbd4; border-radius:7px; padding:0 8px; background:#fff}
+.operator-bar .subdivision-select select {font-weight:650; color:#224c42}
+.operator-bar .search-results {width:min(365px,calc(100vw - 24px)); min-width:100%; max-height:min(390px,58dvh); overflow-y:auto}
+.operator-bar .more-menu {max-height:calc(100dvh - 68px); overflow:auto; overscroll-behavior:contain}
+.operator-bar .menu-divider,.operator-bar .other-tools {border-top:1px solid #dee6e1; margin-top:4px}
+.other-tools summary {cursor:pointer; padding:11px 12px; color:#415e52; font-size:14px}
+.other-tools button {padding-left:22px}
+.operator-map-actions.map-quick-actions {top:12px; right:12px}
+.operator-map-actions.map-quick-actions button {width:auto; height:36px; padding:0 10px; display:flex; gap:5px; align-items:center; font-size:12px}
+.operator-panel-label {margin:0 0 8px; font-size:14px; color:#243f34}
+.operator-weather-controls {display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:18px}
+.operator-weather-controls>label {display:flex; align-items:center; gap:6px; padding:0 8px; border:1px solid #cfdcd6; border-radius:6px; color:#375a4e}
+.operator-weather-controls select {height:35px; color:#284c3f; background:#fff; border:0; font:inherit; font-size:13px}
+.operator-weather-controls .weather-submodes {display:flex; border:0; padding:0}
+.operator-weather-controls .weather-submodes button {min-height:35px}
+.operator-period {padding-bottom:14px; font-size:13px}
+.operator-extra-layers {border-block:1px solid #d9e1db; margin:12px 0; padding:0 0 4px}
+.operator-extra-layers>summary,.custom-alerts>summary {cursor:pointer; font-size:14px; font-weight:650; padding:13px 0}
+.operator-alerts {overflow:auto; padding:18px; overscroll-behavior:contain}
+.operator-alerts .warning-coverage {color:#566a61; margin-bottom:12px}
+.operator-alerts .alerts-body {padding:5px 0 10px; overflow:visible}
+.operator-forecast-route {display:flex; align-items:center; gap:10px; margin:0 0 14px}
+.operator-forecast-route select {padding:7px}
+.workspace-map-shell .rwp-app>footer.observation-footer.map-key {min-height:38px; height:auto; display:flex; justify-content:center; align-items:center; flex-direction:row; gap:6px 18px; flex-wrap:wrap; padding:5px 10px}
+.rwp-app .map-key>span {display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#354f43}
 .map-key i,.map-legend-forecast,.map-legend-warning {display:inline-flex; align-items:center; justify-content:center; flex:none; font:700 10px system-ui,sans-serif}
 .map-legend-rail {width:20px; border-top:3px solid #087e8b; border-radius:2px}
+.map-legend-group {width:19px; height:18px; background:#345c6c; color:white; border-radius:10px}
 .map-legend-station {border:1px solid #a75b20; border-radius:3px; background:#fff9ef; color:#673613; width:22px; height:17px}
 .map-legend-gauge,.map-legend-forecast {background:#1d699b; color:white; width:17px; height:17px; border-radius:4px}
 .map-legend-forecast {background:#345d78}
 .map-legend-warning {width:17px; height:13px; border:2px dashed #a86d18; background:#fff3d1}
-@media(max-width:700px) {
-  .workspace-map-shell .workspace-bar {display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:8px; min-height:45px; padding:0 10px}
-  .workspace-map-shell .workspace-brand {font-size:0; gap:0}
-  .workspace-map-shell .workspace-brand span {width:28px; height:28px}
-  .workspace-map-shell .workspace-bar nav {flex:1}
-  .workspace-map-shell .workspace-bar nav a {min-height:45px}
-  .rwp-app .map-topbar {min-height:88px; height:88px; padding:4px 10px; gap:2px 8px}
-  .map-topbar .map-summary-link {font-size:12px; gap:3px}
-  .workspace-map-shell .rwp-app>footer.observation-footer.map-key {gap:4px 10px; padding:5px 8px}
-  .rwp-app .map-key>span {font-size:11px}
+.map-workspace-main:has(.leaflet-popup) .operator-map-actions {visibility:hidden; pointer-events:none}
+@media(max-width:850px) {
+  .rwp-app .operator-bar {padding:0 12px; gap:8px}
+  .operator-brand {font-size:16px}
+  .operator-bar .location-search {flex:1; min-width:100px}
 }
-.map-workspace-main:has(.leaflet-popup) :is(.map-instruction,.map-quick-actions) {visibility:hidden;pointer-events:none}
 @media(max-width:700px) {
-  .map-workspace-main:has(.leaflet-popup) :is(.map-weather-toolbar,.temperature-map-label,.weather-legend) {visibility:hidden;pointer-events:none}
+  .rwp-app .operator-bar {height:auto; min-height:88px; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:40px 36px; gap:4px 8px; padding:3px 10px 7px}
+  .operator-brand {grid-column:1; grid-row:1; font-size:16px; gap:6px}
+  .operator-brand span {width:26px; height:26px; border-radius:6px}
+  .operator-brand svg {width:17px}
+  .operator-bar .header-actions {grid-column:2; grid-row:1; gap:2px; justify-self:end}
+  .operator-bar .header-actions button.tool-button {font-size:12px; min-height:38px; padding:0 6px}
+  .operator-bar .operator-more-label {display:none}
+  .operator-bar .location-search {grid-row:2; grid-column:1; width:100%; min-width:0; height:36px}
+  .operator-bar .subdivision-select {grid-row:2; grid-column:2; width:auto; justify-self:stretch; justify-content:center; height:36px}
+  .operator-bar .subdivision-select select {font-size:13px; width:100%; max-width:none}
+  .operator-bar .more-menu {max-height:calc(100dvh - 55px)}
+  .workspace-map-shell .rwp-app>footer.observation-footer.map-key {gap:3px 11px; min-height:32px}
+  .rwp-app .map-key>span {font-size:11px}
+  .map-workspace-main:has(.leaflet-popup) .weather-legend {visibility:hidden; pointer-events:none}
 }

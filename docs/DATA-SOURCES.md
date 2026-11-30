@@ -19,6 +19,12 @@ The static asset layer contains **1,256 crossing records, 59 bridges, one culver
 
 Public bridge, culvert and station records are incomplete. Sixty extracted structure feature records are not a count of all current physical assets, and a station feature is not a complete railway operating-point inventory. No private employer source is used. See [railway asset coverage and method](RAILWAY-ASSETS.md).
 
+## Saskatchewan overview boundary
+
+The overview outlines Saskatchewan using the [2026 Census generalized cartographic province and territory boundaries, layer 0](https://geo.statcan.gc.ca/geo_wa/rest/services/2026/Generalized_cartographic_boundary_files/MapServer/0). The [Saskatchewan GeoJSON query](https://geo.statcan.gc.ca/geo_wa/rest/services/2026/Generalized_cartographic_boundary_files/MapServer/0/query?where=PRUID%3D%2747%27&outFields=PRUID%2CPRNAME&returnGeometry=true&outSR=4326&geometryPrecision=5&f=geojson) selects province code 47 and requests WGS84 longitude and latitude rounded to five decimal places. On November 30, 2026, the service returned one polygon with one closed ring of 1,162 positions. The map bundles that feature in `src/map/saskatchewan-boundary.json` for display. The forecast and warning feeds retain their own coverage areas.
+
+Adapted from Statistics Canada, 2026 Census Generalized Cartographic Boundary Files, geography as of January 1, 2026. This does not constitute an endorsement by Statistics Canada of this product. The dataset's [federal catalogue record](https://open.canada.ca/data/en/dataset/edf21f3a-33c2-4602-9694-d6e1361692a9) lists the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
 ## Scope cross-checks
 
 - Saskatchewan railway map, **April 2024**: https://publications.saskatchewan.ca/api/v1/products/82997/formats/95400/download
