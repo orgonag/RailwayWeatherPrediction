@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Cloud, ClipboardList, Bell, ChevronLeft, ChevronRight, CloudRain, ExternalLink, Layers, List, MapPin, Maximize2, MoreHorizontal, Pause, Play, RefreshCw, Route, Search, Thermometer, X } from 'lucide-react';
-import type { FeatureCollection } from 'geojson';
+import type { Feature, FeatureCollection } from 'geojson';
+import { geoJSON } from 'leaflet';
 import type { GaugeSnapshot, Network, Observation, TemperatureObservation, Sample, ScenarioInput, ScenarioResult, WeatherSnapshot } from './types';
 import type { BasinSnowSnapshot, GaugeHistory, WeatherFrameState, HydrologySnapshot, LayerCatalog, LayerVisibility, PrecipitationMode, Selection, WeatherMode } from './map/contracts';
 import { availableLayerTime, productFor, refreshLayerCatalog } from './map/layers';
 import { EMPTY_RULES, evaluateThresholds, futureThresholds, readRules, RULE_INFO, type ThresholdAlert, type ThresholdRules } from './map/alerts';
 import { forecastFresh, hourDate, HOUR } from './map/weather';
+import { nearestLocation, type Location } from './map/locations';
 import { useTemperatureOutlooks } from './map/use-temperature-outlooks';
 import { refreshTemperatureObservation } from './map/temperature-feed';
 import { refreshGaugeObservations } from './map/gauge-feed';
@@ -43,6 +45,12 @@ async function readData<T,>(file:string,signal?:AbortSignal,cache?:RequestCache)
  const response=await fetch(base+'data/'+file,{signal,cache});if(!response.ok)throw new Error(file+' could not load');return response.json();
 }
 function basinName(name:unknown){return typeof name==='string'?name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):'Drainage basin';}
+function featureCenter(feature?:Feature):Location|undefined {
+ const bounds=feature?.geometry && geoJSON(feature).getBounds();
+ if(!bounds?.isValid())return;
+ const {lat,lng}=bounds.getCenter();
+ return {lat,lon:lng};
+}
 export default function CorridorMap(){
  const linkedTarget=readMapTarget(window.location.hash);
  const [network,setNetwork]=useState<Network|null>(null),[weather,setWeather]=useState<WeatherSnapshot|null>(null),[gauges,setGauges]=useState<GaugeSnapshot|null>(null);
@@ -254,7 +262,21 @@ export default function CorridorMap(){
  },[playing,frame,frameKey,mode,periodMode,offset,radarPosition,radarTimes.length,requiresFrame,maxOffset,observationMode]);
  const chooseAsset=(id:string)=>{const asset=network?.assets.features.find(f=>f.properties.id===id);if(asset){setSubdivision(asset.properties.subdivision);const kind=asset.properties.kind,key=kind==='milepost'?'mileposts':kind==='crossing'?'crossings':kind==='station'?'stations':kind==='culvert'?'culverts':'assets';setVisible(p=>({...p,[key]:true}));}setSelection({kind:'asset',id});setSearchOpen(false);setSearch('');setDrawer(null);};
  const chooseObservation=(id:string)=>{setSelection({kind:'observation',id});setSearchOpen(false);setSearch('');setDrawer(null);setVisible(p=>({...p,observations:true}));};
- const openOutlook=()=>{const id=selection?.kind==='observation'?selection.id:observations.find(s=>s.id==='40190LN')?.id??observations[0]?.id;if(id)chooseObservation(id);setMode('temperature');setTemperatureView('forecast');setPlaying(false);};
+ const openOutlook=()=>{
+   let location:Location|undefined;
+   if(selection?.kind==='place')location=selection;
+   if(selection?.kind==='track')location=selectedSample;
+   if(selection?.kind==='asset')location=featureCenter(network?.assets.features.find(f=>f.properties.id===selection.id));
+   if(selection?.kind==='gauge'||selection?.kind==='basin'){
+     location=gauges?.gauges.find(g=>g.station===selection.id)??hydrology?.gauges.find(g=>g.station===selection.id);
+     if(!location&&selection.kind==='basin')location=featureCenter(mapBasins?.features.find(f=>f.properties?.StationNum===selection.id)
+       ??majorBasins?.features.find(f=>f.properties?.id===selection.id));
+   }
+   const nearest=location&&nearestLocation(location,observations,75);
+   if(nearest)chooseObservation(nearest.item.id);
+   else setVisible(p=>({...p,observations:true}));
+   setMode('temperature');setTemperatureView('forecast');setPlaying(false);
+ };
  const chooseOutlookTime=(date:Date)=>{setMode('temperature');setTemperatureView('forecast');setOffset(Math.max(0,Math.min(168,Math.round((date.getTime()-anchor.getTime())/HOUR))));setPlaying(false);};
  const localInput=(date:Date)=>new Date(date.getTime()-6*HOUR).toISOString().slice(0,16);
  const periodEnd=new Date(selectedAt.getTime()+rangeHours*HOUR);
@@ -315,19 +337,28 @@ export default function CorridorMap(){
  const searchItems=useMemo(()=>{
    const needle=search.trim().toLowerCase(),matches=(name:string)=>!needle||name.toLowerCase().includes(needle);
    if(!needle)return [];
-   return [
-     ...(network?.subdivisions.filter(s=>matches(s.name)||matches(s.name+' subdivision')).map(s=>({key:'sub'+s.id,title:s.name+' subdivision',subtitle:s.extent,select:()=>chooseSubdivision(s.id)}))??[]),
-     ...(needle && /compar|side.by.side|first flag|added warning|inspect|patrol|section watch|drainage (?:watch|area)/i.test(needle)
+   const comparison=/compar|side.by.side|first flag|added warning|inspect|patrol|section watch|drainage (?:watch|area)/i.test(needle);
+   const studyTerms=['replay','study','studies','archive','historical','washout','case','2026'];
+   const words=needle.split(/\s+/);
+   const matchesStudy=(keywords:string)=>words.every(word=>keywords.includes(word)||studyTerms.includes(word));
+   const studies=[
+     ...(comparison
        ? [{key:'crossing-comparison',title:'Section inspection watches',subtitle:'Birch Creek and Armley · Water advisories, local reports and gauges',select:()=>{window.location.hash=comparisonHash;}}] : []),
-     ...(needle && needle.split(/\s+/).every(word=>'armley tisdale carrot river highway 335 bridges drainage may flood replay'.includes(word))
+     ...(matchesStudy('armley tisdale carrot river highway 335 bridges drainage april 28–may 7 flood')
        ? [{key:'section-armley',title:'Armley bridge replay',subtitle:'Carrot River drainage · April 28–May 7, 2026',select:()=>{window.location.hash=ARMLEY_HASH;}}] : []),
-     ...(needle&&matches('Birch Creek at Elfros · Wynyard drainage section miles 99–100 · April 21 replay · April 15–21 week study')?[{key:'section-birch',title:'Birch Creek track section',subtitle:'Drainage map · April 15–21 study and April 21 replay',select:()=>{window.location.hash=SECTION_HASH;}}]:[]),
+     ...(matchesStudy('birch creek at elfros wynyard drainage map track section miles 99–100 april 15–21 week flood')
+       ? [{key:'section-birch',title:'Birch Creek track section',subtitle:'Drainage map · April 15–21 study and April 21 replay',select:()=>{window.location.hash=SECTION_HASH;}}] : []),
+   ];
+   const locations=[
+     ...(network?.subdivisions.filter(s=>matches(s.name)||matches(s.name+' subdivision')).map(s=>({key:'sub'+s.id,title:s.name+' subdivision',subtitle:s.extent,select:()=>chooseSubdivision(s.id)}))??[]),
      ...observations.filter(g=>matches(g.name)).map(g=>({key:'o'+g.id,title:g.name,subtitle:'Observed temperature · '+g.provider,select:()=>chooseObservation(g.id)})),
      ...(gauges?.gauges.filter(g=>matches(g.name+' '+g.station)).map(g=>({key:'g'+g.station,title:g.name,subtitle:'Stream gauge · '+g.station,select:()=>chooseGauge(g.station)}))??[]),
      ...(network?.assets.features.filter(f=>matches((f.properties.name??f.properties.kind)+' '+f.properties.subdivision+' '+f.properties.mp)).map(f=>({key:'a'+f.properties.id,title:(f.properties.name??f.properties.kind)+' · '+f.properties.subdivision,subtitle:f.properties.mp===null?'Mileage unavailable':'Calculated MP '+fmt(f.properties.mp),select:()=>chooseAsset(f.properties.id)}))??[]),
      ...(majorBasins?.features.filter(f=>matches(String(f.properties?.name))).map(f=>({key:'r'+f.properties?.id,title:String(f.properties?.name),subtitle:'Regional drainage division',select:()=>chooseBasin(String(f.properties?.id))}))??[]),
      ...(mapBasins?.features.filter(f=>matches(String(f.properties?.NameNom))).map(f=>({key:'b'+f.properties?.StationNum,title:basinName(f.properties?.NameNom),subtitle:'Gauge catchment',select:()=>chooseBasin(String(f.properties?.StationNum))}))??[])
-   ].slice(0,30);
+   ].slice(0,30-studies.length);
+   const studySearch=comparison||words.some(word=>studyTerms.includes(word));
+   return studySearch?[...studies,...locations]:[...locations,...studies];
  },[network,gauges,mapBasins,majorBasins,observations,search]);
  const context:Record<string,unknown>={
    generatedAt:now.toISOString(),selectedForecastTime:forecastAt.toISOString(),
@@ -361,7 +392,7 @@ export default function CorridorMap(){
      <button className="tool-button" aria-label="More tools" aria-expanded={more} onClick={()=>{setMore(!more);setDrawer(null);setSearchOpen(false);}}><MoreHorizontal size={20}/><span className="operator-more-label">More</span></button>
      {more&&<nav className="more-menu" aria-label="More tools">
        <a href="#daily-summary"><ClipboardList size={16}/>Weather summary</a>
-       <button onClick={()=>{setMore(false);openOutlook();}}><Thermometer size={16}/>Outlook</button>
+       <button onClick={()=>{setMore(false);openOutlook();}}><Thermometer size={16}/>Temperature outlook</button>
        <button onClick={()=>{setTool('linear');setMore(false);}}><List size={16}/>Along the line</button>
        <button onClick={()=>{setMore(false);void refresh();}} disabled={busy}><RefreshCw size={16}/>Refresh weather</button>
        <button onClick={()=>chooseSubdivision('')}><Maximize2 size={16}/>Saskatchewan overview</button>

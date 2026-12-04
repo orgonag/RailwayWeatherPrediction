@@ -66,6 +66,34 @@ it('opens the requested subdivision when following its map link',async()=>{
   expect(screen.queryByRole('complementary',{name:'Selected location dashboard'})).toBeNull();
 });
 
+it('opens a live gauge first for a place search and keeps a matching replay among 30 results',async()=>{
+  const gauges=Array.from({length:31},(_,index)=>({...gauge,station:'TEST-'+index,name:'Example Creek '+index}));
+  openWorkspace('#map',{'gauges.json':{gauges}});
+  await screen.findByLabelText('Interactive railway map');
+  const search=screen.getByRole('searchbox',{name:'Find a location'});
+  fireEvent.change(search,{target:{value:'Creek'}});
+  await screen.findByRole('button',{name:/Stream gauge · TEST-0/});
+  expect(screen.getAllByRole('button',{name:/Stream gauge/})).toHaveLength(29);
+  expect(screen.getByRole('button',{name:/Birch Creek track section/})).toBeTruthy();
+  fireEvent.keyDown(search,{key:'Enter'});
+  const panel=await screen.findByRole('complementary',{name:'Selected location dashboard'});
+  expect(within(panel).getByRole('heading',{name:'Example Creek 0'})).toBeTruthy();
+});
+
+it.each([
+  ['Birch Creek replay','#birch-section'],
+  ['Armley bridge replay','#armley-section'],
+  ['section inspection watches','#compare-crossings'],
+])('opens the named historical case for %s',async(query,hash)=>{
+  openWorkspace('#map',{'gauges.json':{gauges:[{...gauge,name:'Example '+query+' location'}]}});
+  await screen.findByLabelText('Interactive railway map');
+  const search=screen.getByRole('searchbox',{name:'Find a location'});
+  fireEvent.change(search,{target:{value:query}});
+  await screen.findByRole('button',{name:/Stream gauge/});
+  fireEvent.keyDown(search,{key:'Enter'});
+  await waitFor(()=>expect(location.hash).toBe(hash));
+});
+
 it('offers a subdivision choice before showing an along-the-line forecast from the overview',async()=>{
   openWorkspace();
   await screen.findByLabelText('Interactive railway map');
