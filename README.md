@@ -2,8 +2,8 @@
 
 The daily map opens on all of Saskatchewan. Choose a subdivision, search for a location or tap a numbered group to explore the stations, water gauges and forecasts around the railway. **Province view** returns to the overview. Rail data and warning coverage follow the monitored corridor. [Open the daily map](https://orgonag.github.io/RailwayWeatherPrediction/)
 
-- **Check conditions.** Tap a thermometer for a measured temperature, a water gauge for level and flow, or a community forecast marker for the local outlook. Select an official warning area to read its bulletin. Each popup identifies the place and source time. Tap the railway for weather along that section, then open more details when needed.
-- **Check warnings and overlays.** **Alerts** shows the official bulletins for the monitored region. **Layers** opens the weather overlay controls and detailed rail and watershed layers.
+- **Check conditions.** Search a place name for current map locations. For example, “Elfros” brings up the Birch Creek gauge. Tap a thermometer for a measured temperature, a gauge for level and flow, or the railway for nearby readings. Each popup identifies the place and source time.
+- **Check forecasts and warnings.** **More → Temperature outlook** shows forecast temperatures for the area you’re viewing. **Alerts** lists official bulletins for the monitored corridor. **Layers** controls weather overlays, rail assets and watershed boundaries.
 - **Scan one location.** Open **More → Weather summary** for the nearby station and gauge, official alerts and the next 24 hours. The subdivision and rail location selectors let you return to a familiar point. [Weather summary](https://orgonag.github.io/RailwayWeatherPrediction/#daily-summary)
 - **Explore known cases.** **More → Washout studies** contains the Birch Creek and Armley spring 2026 replays, the gauge and social comparison, and the AI social-warning prototype. Select a case and a Facebook or X report to see its publication time, drainage match and track section. The reviewed illustration works without a model connection. [Washout studies](https://orgonag.github.io/RailwayWeatherPrediction/#washout-studies)
 
